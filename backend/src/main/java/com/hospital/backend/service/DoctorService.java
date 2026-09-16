@@ -1,0 +1,97 @@
+package com.hospital.backend.service;
+
+import com.hospital.backend.dto.DoctorRequest;
+import com.hospital.backend.dto.DoctorResponse;
+import com.hospital.backend.entity.Doctor;
+import com.hospital.backend.entity.User;
+import com.hospital.backend.enums.Role;
+import com.hospital.backend.exception.BadRequestException;
+import com.hospital.backend.exception.DuplicateEmailException;
+import com.hospital.backend.exception.NotFoundException;
+import com.hospital.backend.repository.DoctorRepository;
+import com.hospital.backend.repository.UserRepository;
+import org.springframework.security.crypto.password.PasswordEncoder;
+import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Transactional;
+
+import java.util.List;
+import java.util.Set;
+
+@Service
+public class DoctorService {
+
+    private static final Set<String> ALLOWED_DEPARTMENTS =
+            Set.of("Cardiologist", "Neurologist");
+
+    // Default password for accounts created by an admin. Matches the seeded users.
+    public static final String DEFAULT_PASSWORD = "1234";
+
+    private final DoctorRepository doctorRepository;
+    private final UserRepository userRepository;
+    private final PasswordEncoder passwordEncoder;
+
+    public DoctorService(DoctorRepository doctorRepository,
+                         UserRepository userRepository,
+                         PasswordEncoder passwordEncoder) {
+        this.doctorRepository = doctorRepository;
+        this.userRepository = userRepository;
+        this.passwordEncoder = passwordEncoder;
+    }
+
+    public List<DoctorResponse> getAllDoctors() {
+        return doctorRepository.findAll()
+                .stream()
+                .map(this::toResponse)
+                .toList();
+    }
+
+    public long countDoctors() {
+        return doctorRepository.count();
+    }
+
+    public DoctorResponse getDoctorByEmail(String email) {
+        Doctor doctor = doctorRepository.findByUser_Email(email)
+                .orElseThrow(() -> new NotFoundException("Doctor profile not found"));
+        return toResponse(doctor);
+    }
+
+    @Transactional
+    public DoctorResponse addDoctor(DoctorRequest request) {
+        if (!ALLOWED_DEPARTMENTS.contains(request.getDepartment())) {
+            throw new BadRequestException(
+                    "Department must be one of: Cardiologist, Neurologist");
+        }
+
+        if (userRepository.findByEmail(request.getEmail()).isPresent()) {
+            throw new DuplicateEmailException(
+                    "A user with email " + request.getEmail() + " already exists");
+        }
+
+        User user = new User();
+        user.setName(request.getName());
+        user.setEmail(request.getEmail());
+        user.setPassword(passwordEncoder.encode(DEFAULT_PASSWORD));
+        user.setRole(Role.DOCTOR);
+        user = userRepository.save(user);
+
+        Doctor doctor = new Doctor();
+        doctor.setUser(user);
+        doctor.setDepartment(request.getDepartment());
+        doctor.setDegree(request.getDegree());
+        doctor.setYearsOfExperience(request.getYearsOfExperience());
+        doctor = doctorRepository.save(doctor);
+
+        return toResponse(doctor);
+    }
+
+    private DoctorResponse toResponse(Doctor doctor) {
+        return new DoctorResponse(
+                doctor.getId(),
+                doctor.getUser().getName(),
+                doctor.getUser().getEmail(),
+                doctor.getDepartment(),
+                doctor.getDegree(),
+                doctor.getYearsOfExperience()
+        );
+    }
+}

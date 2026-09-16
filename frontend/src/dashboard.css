@@ -1,0 +1,235 @@
+.hms-page {
+    min-height: 100vh;
+    background: #f4f6fb;
+    font-family: inherit;
+}
+
+.hms-header {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 1rem;
+    padding: 1.25rem 2rem;
+    color: #fff;
+    background: #2563eb;
+}
+
+.hms-header__title h1 {
+    font-size: 1.5rem;
+    margin: 0;
+}
+
+.hms-header__title p {
+    margin: 0.25rem 0 0;
+    opacity: 0.9;
+    font-size: 0.95rem;
+}
+
+.hms-tabs {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.5rem;
+    padding: 0.75rem 2rem;
+    background: #eef2f9;
+    border-bottom: 1px solid #d7deea;
+}
+
+.hms-tabs button,
+.hms-nav-button {
+    border: none;
+    background: transparent;
+    color: #2563eb;
+    font-weight: 600;
+    cursor: pointer;
+    padding: 0.5rem 0.9rem;
+    border-radius: 0.4rem;
+}
+
+.hms-tabs button:hover,
+.hms-nav-button:hover {
+    background: #dbe4fb;
+}
+
+.hms-header .hms-nav-button {
+    background: rgba(255, 255, 255, 0.15);
+    color: #fff;
+}
+
+.hms-header .hms-nav-button:hover {
+    background: rgba(255, 255, 255, 0.28);
+}
+
+.hms-content {
+    max-width: 1000px;
+    margin: 1.5rem auto;
+    padding: 0 1.5rem;
+}
+
+.hms-card {
+    background: #fff;
+    border: 1px solid #e2e8f0;
+    border-radius: 0.75rem;
+    padding: 1.5rem;
+    box-shadow: 0 2px 6px rgba(0, 0, 0, 0.06);
+}
+
+.hms-card h2 {
+    margin: 0 0 1rem;
+    font-size: 1.2rem;
+}
+
+.hms-card__header {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 1rem;
+}
+
+.hms-muted {
+    color: #6b7280;
+}
+
+.hms-error {
+    color: #b91c1c;
+    font-weight: 600;
+}
+
+.hms-success {
+    color: #15803d;
+    font-weight: 600;
+}
+
+.hms-overview {
+    display: flex;
+    flex-direction: column;
+    gap: 1.5rem;
+}
+
+.hms-stat-card {
+    background: #fff;
+    border: 1px solid #e2e8f0;
+    border-radius: 0.75rem;
+    padding: 1.5rem;
+    box-shadow: 0 2px 6px rgba(0, 0, 0, 0.06);
+}
+
+.hms-stat-card__label {
+    font-size: 0.95rem;
+    color: #6b7280;
+    text-transform: uppercase;
+    letter-spacing: 0.05em;
+}
+
+.hms-stat-card__value {
+    display: block;
+    font-size: 2rem;
+    font-weight: 700;
+    color: #2563eb;
+    margin-top: 0.4rem;
+}
+
+.hms-overview__actions {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.75rem;
+}
+
+.hms-overview__actions button {
+    background: #2563eb;
+    color: #fff;
+    border: none;
+    padding: 0.65rem 1.1rem;
+    border-radius: 0.5rem;
+    font-weight: 600;
+    cursor: pointer;
+}
+
+.hms-overview__actions button:hover {
+    background: #1d4ed8;
+}
+
+.hms-table {
+    width: 100%;
+    border-collapse: collapse;
+    font-size: 0.92rem;
+}
+
+.hms-table th,
+.hms-table td {
+    text-align: left;
+    padding: 0.6rem 0.9rem;
+    border-bottom: 1px solid #e5e7eb;
+}
+
+.hms-table th {
+    background: #f1f5f9;
+    color: #334155;
+    font-weight: 600;
+}
+
+.hms-form {
+    display: flex;
+    flex-direction: column;
+    gap: 1rem;
+    max-width: 520px;
+}
+
+.hms-form__field {
+    display: flex;
+    flex-direction: column;
+    gap: 0.4rem;
+}
+
+.hms-form__field span {
+    font-weight: 600;
+    font-size: 0.92rem;
+}
+
+.hms-form__field input,
+.hms-form__field select,
+.hms-form__field textarea {
+    padding: 0.6rem 0.8rem;
+    border: 1px solid #cbd5e1;
+    border-radius: 0.45rem;
+    font-size: 0.95rem;
+}
+
+.hms-form__field textarea {
+    resize: vertical;
+}
+
+.hms-submit {
+    background: #2563eb;
+    color: #fff;
+    border: none;
+    padding: 0.7rem 1.3rem;
+    border-radius: 0.5rem;
+    font-weight: 600;
+    cursor: pointer;
+}
+
+.hms-submit:hover {
+    background: #1d4ed8;
+}
+
+.hms-submit:disabled {
+    opacity: 0.6;
+    cursor: not-allowed;
+}
+
+.hms-profile-grid {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 1rem;
+}
+
+.hms-profile-grid > div {
+    display: flex;
+    flex-direction: column;
+    gap: 0.25rem;
+}
+
+.hms-profile-grid strong {
+    font-size: 0.85rem;
+    color: #6b7280;
+}

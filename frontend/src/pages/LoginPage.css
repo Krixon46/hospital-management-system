@@ -1,0 +1,381 @@
+:root {
+    --color-bg: #ffffff;
+    --color-panel-a: #0f3b5c;
+    --color-panel-b: #124569;
+    --color-accent: #3fa9a0;
+    --color-text: #1a2b36;
+    --color-text-muted: #6b7c87;
+    --color-border: #dce6ea;
+    --color-input-bg: #f7fafb;
+    --color-error: #c4433b;
+    --color-error-bg: #fbeceb;
+}
+
+* {
+    box-sizing: border-box;
+}
+
+.hms-login {
+    display: flex;
+    min-height: 100vh;
+    width: 100%;
+    background: var(--color-bg);
+    font-family:
+            "IBM Plex Sans",
+            -apple-system,
+            BlinkMacSystemFont,
+            "Segoe UI",
+            sans-serif;
+    color: var(--color-text);
+}
+
+/* Brand panel */
+
+.hms-login__brand {
+    position: relative;
+    flex: 0 0 42%;
+    max-width: 520px;
+    min-height: 100vh;
+    background: linear-gradient(
+            165deg,
+            var(--color-panel-a),
+            var(--color-panel-b)
+    );
+    color: #eef5f8;
+    padding: 48px 56px;
+    display: flex;
+    flex-direction: column;
+    justify-content: space-between;
+    overflow: hidden;
+}
+
+.hms-login__brand-top {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+}
+
+.hms-login__mark {
+    width: 40px;
+    height: 40px;
+    border-radius: 10px;
+    background: rgba(255, 255, 255, 0.1);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    color: var(--color-accent);
+    flex-shrink: 0;
+}
+
+.hms-login__org {
+    font-size: 1.05rem;
+    font-weight: 500;
+    letter-spacing: 0.01em;
+}
+
+.hms-login__brand-mid {
+    max-width: 380px;
+}
+
+.hms-login__headline {
+    font-family:
+            Georgia,
+            "Times New Roman",
+            serif;
+    font-weight: 500;
+    font-size: 2.5rem;
+    line-height: 1.18;
+    margin: 0 0 18px;
+    color: #ffffff;
+}
+
+.hms-login__sub {
+    font-size: 0.98rem;
+    line-height: 1.6;
+    color: rgba(238, 245, 248, 0.78);
+    margin: 0;
+}
+
+.hms-login__pulse {
+    width: calc(100% + 20px);
+    height: 70px;
+    margin-left: -20px;
+    color: var(--color-accent);
+}
+
+.hms-login__pulse-line {
+    stroke: currentColor;
+    stroke-dasharray: 520;
+    stroke-dashoffset: 520;
+    animation: hms-draw-pulse 2.4s ease-out forwards;
+}
+
+@keyframes hms-draw-pulse {
+    to {
+        stroke-dashoffset: 0;
+    }
+}
+
+@media (prefers-reduced-motion: reduce) {
+    .hms-login__pulse-line {
+        animation: none;
+        stroke-dashoffset: 0;
+    }
+}
+
+.hms-login__foot {
+    font-size: 0.78rem;
+    color: rgba(238, 245, 248, 0.5);
+    margin: 0;
+    letter-spacing: 0.01em;
+}
+
+/* Form panel */
+
+.hms-login__form-panel {
+    flex: 1;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    padding: 40px 32px;
+}
+
+.hms-login__form-wrap {
+    width: 100%;
+    max-width: 420px;
+}
+
+.hms-login__form-head {
+    margin-bottom: 26px;
+}
+
+.hms-login__eyebrow {
+    font-size: 0.7rem;
+    font-weight: 700;
+    letter-spacing: 0.12em;
+    color: var(--color-accent);
+    margin: 0 0 10px;
+}
+
+.hms-login__form-head h2 {
+    font-size: 1.8rem;
+    font-weight: 650;
+    margin: 0 0 7px;
+}
+
+.hms-login__form-head p:last-child {
+    font-size: 0.92rem;
+    color: var(--color-text-muted);
+    margin: 0;
+}
+
+/* Role selection */
+
+.hms-login__roles {
+    display: grid;
+    grid-template-columns: repeat(3, 1fr);
+    gap: 8px;
+    margin-bottom: 10px;
+}
+
+.hms-login__role {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    gap: 7px;
+    min-height: 94px;
+    padding: 12px 8px;
+    border: 1px solid var(--color-border);
+    border-radius: 12px;
+    background: var(--color-input-bg);
+    color: var(--color-text-muted);
+    cursor: pointer;
+    transition:
+            border-color 0.15s ease,
+            background 0.15s ease,
+            color 0.15s ease,
+            transform 0.15s ease;
+}
+
+.hms-login__role:hover {
+    border-color: var(--color-accent);
+    transform: translateY(-1px);
+}
+
+.hms-login__role.is-active {
+    border-color: var(--color-accent);
+    background: rgba(63, 169, 160, 0.1);
+    color: var(--color-panel-a);
+    box-shadow: 0 0 0 1px var(--color-accent);
+}
+
+.hms-login__role-icon {
+    font-size: 1.35rem;
+    line-height: 1;
+}
+
+.hms-login__role-label {
+    font-size: 0.82rem;
+    font-weight: 600;
+}
+
+.hms-login__role-description {
+    min-height: 20px;
+    margin: 0 0 24px;
+    font-size: 0.8rem;
+    color: var(--color-text-muted);
+}
+
+/* Form */
+
+.hms-login__field {
+    margin-bottom: 18px;
+}
+
+.hms-login__field label {
+    display: block;
+    font-size: 0.85rem;
+    font-weight: 600;
+    margin-bottom: 7px;
+    color: var(--color-text);
+}
+
+.hms-login__field-label-row {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+}
+
+.hms-login__field input {
+    width: 100%;
+    padding: 12px 13px;
+    font-size: 0.94rem;
+    font-family: inherit;
+    border: 1px solid var(--color-border);
+    border-radius: 8px;
+    background: var(--color-input-bg);
+    color: var(--color-text);
+    outline: none;
+    transition:
+            border-color 0.15s ease,
+            box-shadow 0.15s ease;
+}
+
+.hms-login__field input:focus-visible {
+    border-color: var(--color-accent);
+    box-shadow: 0 0 0 3px rgba(63, 169, 160, 0.18);
+}
+
+.hms-login__field input:disabled {
+    cursor: not-allowed;
+    opacity: 0.7;
+}
+
+.hms-login__small-button {
+    border: none;
+    background: transparent;
+    color: var(--color-panel-b);
+    font-size: 0.8rem;
+    font-weight: 600;
+    cursor: pointer;
+    padding: 3px 0;
+}
+
+.hms-login__small-button:hover {
+    text-decoration: underline;
+}
+
+.hms-login__remember {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    font-size: 0.84rem;
+    color: var(--color-text-muted);
+    margin-bottom: 22px;
+    cursor: pointer;
+}
+
+.hms-login__remember input {
+    width: 15px;
+    height: 15px;
+    accent-color: var(--color-panel-a);
+}
+
+.hms-login__error {
+    background: var(--color-error-bg);
+    color: var(--color-error);
+    font-size: 0.85rem;
+    line-height: 1.45;
+    padding: 10px 12px;
+    border-radius: 8px;
+    margin-bottom: 18px;
+}
+
+.hms-login__submit {
+    width: 100%;
+    padding: 13px 0;
+    font-size: 0.96rem;
+    font-weight: 650;
+    color: #ffffff;
+    background: var(--color-panel-a);
+    border: none;
+    border-radius: 8px;
+    cursor: pointer;
+    transition: background 0.15s ease;
+}
+
+.hms-login__submit:hover:not(:disabled) {
+    background: var(--color-panel-b);
+}
+
+.hms-login__submit:disabled {
+    opacity: 0.65;
+    cursor: not-allowed;
+}
+
+.hms-login__bottom-text {
+    text-align: center;
+    font-size: 0.78rem;
+    line-height: 1.5;
+    color: var(--color-text-muted);
+    margin: 22px 0 0;
+}
+
+/* Responsive */
+
+@media (max-width: 860px) {
+    .hms-login {
+        flex-direction: column;
+    }
+
+    .hms-login__brand {
+        flex: none;
+        max-width: none;
+        min-height: 300px;
+        padding: 32px 28px;
+    }
+
+    .hms-login__headline {
+        font-size: 1.9rem;
+    }
+
+    .hms-login__form-panel {
+        padding: 32px 24px 48px;
+    }
+}
+
+@media (max-width: 420px) {
+    .hms-login__roles {
+        gap: 5px;
+    }
+
+    .hms-login__role {
+        min-height: 82px;
+        padding: 8px 4px;
+    }
+
+    .hms-login__role-label {
+        font-size: 0.75rem;
+    }
+}

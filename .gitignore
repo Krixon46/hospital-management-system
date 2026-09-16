@@ -1,0 +1,35 @@
+# ===== IntelliJ IDEA =====
+.idea/
+*.iml
+out/
+.idea_modules/
+
+# ===== Java / Maven =====
+target/
+*.class
+*.jar
+*.war
+*.ear
+dependency-reduced-pom.xml
+
+# ===== Logs =====
+logs/
+*.log
+
+# ===== React / Node.js =====
+node_modules/
+dist/
+dist-ssr/
+.vite/
+*.local
+
+# ===== Environment / secrets =====
+# Never commit credentials or .env files
+.env
+.env.local
+.env.*.local
+backend/src/main/resources/application.properties
+
+# ===== OS =====
+.DS_Store
+Thumbs.db

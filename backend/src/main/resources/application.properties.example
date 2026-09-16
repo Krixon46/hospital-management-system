@@ -1,0 +1,16 @@
+# Copy this file to `application.properties` and fill in your own credentials.
+# The real application.properties is ignored by Git (it contains secrets).
+#
+# Example:
+#   copy application.properties.example application.properties
+#
+# Set your own password before running. For local dev you can simply replace
+# ${DB_PASSWORD} below with your PostgreSQL password, or export the env var.
+
+spring.datasource.url=jdbc:postgresql://localhost:5432/hospital_db
+spring.datasource.username=${DB_USERNAME:postgres}
+spring.datasource.password=${DB_PASSWORD:CHANGE_ME}
+
+spring.jpa.hibernate.ddl-auto=update
+spring.jpa.show-sql=true
+spring.jpa.properties.hibernate.format_sql=true

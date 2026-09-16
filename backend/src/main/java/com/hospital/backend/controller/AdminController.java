@@ -1,0 +1,65 @@
+package com.hospital.backend.controller;
+
+import com.hospital.backend.dto.DoctorRequest;
+import com.hospital.backend.dto.DoctorResponse;
+import com.hospital.backend.dto.PatientRequest;
+import com.hospital.backend.dto.PatientResponse;
+import com.hospital.backend.service.DoctorService;
+import com.hospital.backend.service.PatientService;
+import jakarta.validation.Valid;
+import org.springframework.http.HttpStatus;
+import org.springframework.http.ResponseEntity;
+import org.springframework.web.bind.annotation.GetMapping;
+import org.springframework.web.bind.annotation.PostMapping;
+import org.springframework.web.bind.annotation.RequestBody;
+import org.springframework.web.bind.annotation.RequestMapping;
+import org.springframework.web.bind.annotation.RestController;
+
+import java.util.List;
+import java.util.Map;
+
+@RestController
+@RequestMapping("/api/admin")
+public class AdminController {
+
+    private final DoctorService doctorService;
+    private final PatientService patientService;
+
+    public AdminController(DoctorService doctorService,
+                           PatientService patientService) {
+        this.doctorService = doctorService;
+        this.patientService = patientService;
+    }
+
+    @GetMapping("/stats")
+    public ResponseEntity<Map<String, Long>> stats() {
+        return ResponseEntity.ok(Map.of(
+                "doctors", doctorService.countDoctors(),
+                "patients", patientService.countPatients()
+        ));
+    }
+
+    @GetMapping("/doctors")
+    public ResponseEntity<List<DoctorResponse>> listDoctors() {
+        return ResponseEntity.ok(doctorService.getAllDoctors());
+    }
+
+    @PostMapping("/doctors")
+    public ResponseEntity<DoctorResponse> addDoctor(
+            @Valid @RequestBody DoctorRequest request) {
+        DoctorResponse created = doctorService.addDoctor(request);
+        return ResponseEntity.status(HttpStatus.CREATED).body(created);
+    }
+
+    @GetMapping("/patients")
+    public ResponseEntity<List<PatientResponse>> listPatients() {
+        return ResponseEntity.ok(patientService.getAllPatients());
+    }
+
+    @PostMapping("/patients")
+    public ResponseEntity<PatientResponse> addPatient(
+            @Valid @RequestBody PatientRequest request) {
+        PatientResponse created = patientService.addPatient(request);
+        return ResponseEntity.status(HttpStatus.CREATED).body(created);
+    }
+}
