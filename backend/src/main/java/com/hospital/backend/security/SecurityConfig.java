@@ -84,6 +84,10 @@ public class SecurityConfig {
                         .requestMatchers("/api/auth/**")
                         .permitAll()
 
+                        // Public homepage endpoints (search, services)
+                        .requestMatchers("/api/public/**")
+                        .permitAll()
+
                         // Admin access
                         .requestMatchers("/api/admin/**")
                         .hasRole("ADMIN")

@@ -2,6 +2,7 @@ package com.hospital.backend.service;
 
 import com.hospital.backend.dto.DoctorRequest;
 import com.hospital.backend.dto.DoctorResponse;
+import com.hospital.backend.dto.DoctorSearchResponse;
 import com.hospital.backend.entity.Doctor;
 import com.hospital.backend.entity.User;
 import com.hospital.backend.enums.Role;
@@ -21,7 +22,9 @@ import java.util.Set;
 public class DoctorService {
 
     private static final Set<String> ALLOWED_DEPARTMENTS =
-            Set.of("Cardiologist", "Neurologist");
+            Set.of("Cardiologist", "Neurologist", "General Physician",
+                    "Pediatrician", "Gynecologist", "Preventive Medicine",
+                    "Emergency Medicine");
 
     // Default password for accounts created by an admin. Matches the seeded users.
     public static final String DEFAULT_PASSWORD = "1234";
@@ -84,11 +87,43 @@ public class DoctorService {
         return toResponse(doctor);
     }
 
+    public List<DoctorSearchResponse> searchDoctors(String query) {
+        if (query == null || query.isBlank()) {
+            return doctorRepository.findAll()
+                    .stream()
+                    .map(this::toSearchResponse)
+                    .toList();
+        }
+        return doctorRepository
+                .findByUser_NameContainingIgnoreCaseOrDepartmentContainingIgnoreCase(
+                        query, query)
+                .stream()
+                .map(this::toSearchResponse)
+                .toList();
+    }
+
+    public List<DoctorSearchResponse> getDoctorsByDepartments(List<String> departments) {
+        return doctorRepository.findByDepartmentIn(departments)
+                .stream()
+                .map(this::toSearchResponse)
+                .toList();
+    }
+
     private DoctorResponse toResponse(Doctor doctor) {
         return new DoctorResponse(
                 doctor.getId(),
                 doctor.getUser().getName(),
                 doctor.getUser().getEmail(),
+                doctor.getDepartment(),
+                doctor.getDegree(),
+                doctor.getYearsOfExperience()
+        );
+    }
+
+    private DoctorSearchResponse toSearchResponse(Doctor doctor) {
+        return new DoctorSearchResponse(
+                doctor.getId(),
+                doctor.getUser().getName(),
                 doctor.getDepartment(),
                 doctor.getDegree(),
                 doctor.getYearsOfExperience()
