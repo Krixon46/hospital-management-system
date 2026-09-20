@@ -1,7 +1,9 @@
 package com.hospital.backend.controller;
 
+import com.hospital.backend.dto.AppointmentResponse;
 import com.hospital.backend.dto.DoctorResponse;
 import com.hospital.backend.dto.PatientResponse;
+import com.hospital.backend.service.AppointmentService;
 import com.hospital.backend.service.DoctorService;
 import com.hospital.backend.service.PatientService;
 import org.springframework.http.ResponseEntity;
@@ -19,11 +21,14 @@ public class DoctorController {
 
     private final PatientService patientService;
     private final DoctorService doctorService;
+    private final AppointmentService appointmentService;
 
     public DoctorController(PatientService patientService,
-                            DoctorService doctorService) {
+                            DoctorService doctorService,
+                            AppointmentService appointmentService) {
         this.patientService = patientService;
         this.doctorService = doctorService;
+        this.appointmentService = appointmentService;
     }
 
     @GetMapping("/me")
@@ -35,6 +40,13 @@ public class DoctorController {
     @GetMapping("/patients")
     public ResponseEntity<List<PatientResponse>> allPatients() {
         return ResponseEntity.ok(patientService.getAllPatients());
+    }
+
+    @GetMapping("/appointments")
+    public ResponseEntity<List<AppointmentResponse>> myAppointments() {
+        String email = currentUserEmail();
+        return ResponseEntity.ok(
+                appointmentService.getDoctorAppointments(email));
     }
 
     private String currentUserEmail() {

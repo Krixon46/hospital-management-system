@@ -1,10 +1,9 @@
 package com.hospital.backend.controller;
 
-import com.hospital.backend.dto.DoctorRequest;
-import com.hospital.backend.dto.DoctorResponse;
-import com.hospital.backend.dto.PatientRequest;
-import com.hospital.backend.dto.PatientResponse;
+import com.hospital.backend.dto.*;
+import com.hospital.backend.service.AppointmentService;
 import com.hospital.backend.service.DoctorService;
+import com.hospital.backend.service.HospitalService;
 import com.hospital.backend.service.PatientService;
 import jakarta.validation.Valid;
 import org.springframework.http.HttpStatus;
@@ -24,18 +23,26 @@ public class AdminController {
 
     private final DoctorService doctorService;
     private final PatientService patientService;
+    private final HospitalService hospitalService;
+    private final AppointmentService appointmentService;
 
     public AdminController(DoctorService doctorService,
-                           PatientService patientService) {
+                           PatientService patientService,
+                           HospitalService hospitalService,
+                           AppointmentService appointmentService) {
         this.doctorService = doctorService;
         this.patientService = patientService;
+        this.hospitalService = hospitalService;
+        this.appointmentService = appointmentService;
     }
 
     @GetMapping("/stats")
     public ResponseEntity<Map<String, Long>> stats() {
         return ResponseEntity.ok(Map.of(
                 "doctors", doctorService.countDoctors(),
-                "patients", patientService.countPatients()
+                "patients", patientService.countPatients(),
+                "hospitals", hospitalService.countHospitals(),
+                "appointments", appointmentService.countAppointments()
         ));
     }
 
@@ -60,6 +67,18 @@ public class AdminController {
     public ResponseEntity<PatientResponse> addPatient(
             @Valid @RequestBody PatientRequest request) {
         PatientResponse created = patientService.addPatient(request);
+        return ResponseEntity.status(HttpStatus.CREATED).body(created);
+    }
+
+    @GetMapping("/hospitals")
+    public ResponseEntity<List<HospitalResponse>> listHospitals() {
+        return ResponseEntity.ok(hospitalService.getAllHospitals());
+    }
+
+    @PostMapping("/hospitals")
+    public ResponseEntity<HospitalResponse> addHospital(
+            @Valid @RequestBody HospitalRequest request) {
+        HospitalResponse created = hospitalService.addHospital(request);
         return ResponseEntity.status(HttpStatus.CREATED).body(created);
     }
 }

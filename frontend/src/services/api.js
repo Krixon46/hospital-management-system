@@ -52,6 +52,23 @@ export const api = {
         }
     },
 
+    // ----- Public (no auth required) -----
+    async searchDoctors(query) {
+        return request(`/api/public/doctors?q=${encodeURIComponent(query || "")}`);
+    },
+
+    async searchHospitals(query) {
+        return request(`/api/public/hospitals?q=${encodeURIComponent(query || "")}`);
+    },
+
+    async getServices() {
+        return request("/api/public/services");
+    },
+
+    async getServiceDoctors(slug) {
+        return request(`/api/public/services/${encodeURIComponent(slug)}/doctors`);
+    },
+
     // ----- Admin -----
     async getStats() {
         return request("/api/admin/stats");
@@ -79,6 +96,17 @@ export const api = {
         });
     },
 
+    async getHospitals() {
+        return request("/api/admin/hospitals");
+    },
+
+    async addHospital(payload) {
+        return request("/api/admin/hospitals", {
+            method: "POST",
+            body: JSON.stringify(payload),
+        });
+    },
+
     // ----- Doctor -----
     async getDoctorMe() {
         return request("/api/doctor/me");
@@ -88,8 +116,23 @@ export const api = {
         return request("/api/doctor/patients");
     },
 
+    async getDoctorAppointments() {
+        return request("/api/doctor/appointments");
+    },
+
     // ----- Patient -----
     async getPatientMe() {
         return request("/api/patient/me");
+    },
+
+    async getMyAppointments() {
+        return request("/api/patient/appointments");
+    },
+
+    async bookAppointment(payload) {
+        return request("/api/patient/appointments", {
+            method: "POST",
+            body: JSON.stringify(payload),
+        });
     },
 };

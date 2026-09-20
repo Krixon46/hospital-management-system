@@ -136,7 +136,7 @@ export default function LoginPage({ onLoginSuccess }) {
                     </div>
 
                     <span className="hms-login__org">
-            Meridian General
+            The Care
           </span>
                 </div>
 
