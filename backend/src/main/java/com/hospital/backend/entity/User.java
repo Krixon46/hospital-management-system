@@ -21,6 +21,8 @@ public class User {
     @Enumerated(EnumType.STRING)
     private Role role;
 
+    private String profilePicUrl;
+
     public User() {
     }
 
@@ -58,5 +60,13 @@ public class User {
 
     public void setRole(Role role) {
         this.role = role;
+    }
+
+    public String getProfilePicUrl() {
+        return profilePicUrl;
+    }
+
+    public void setProfilePicUrl(String profilePicUrl) {
+        this.profilePicUrl = profilePicUrl;
     }
 }

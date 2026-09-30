@@ -9,17 +9,20 @@ public class PatientResponse {
     private String email;
     private String medicalIssue;
     private LocalDate treatmentStartDate;
+    private String profilePicUrl;
 
     public PatientResponse() {
     }
 
     public PatientResponse(Long id, String name, String email,
-                           String medicalIssue, LocalDate treatmentStartDate) {
+                           String medicalIssue, LocalDate treatmentStartDate,
+                           String profilePicUrl) {
         this.id = id;
         this.name = name;
         this.email = email;
         this.medicalIssue = medicalIssue;
         this.treatmentStartDate = treatmentStartDate;
+        this.profilePicUrl = profilePicUrl;
     }
 
     public Long getId() {
@@ -60,5 +63,13 @@ public class PatientResponse {
 
     public void setTreatmentStartDate(LocalDate treatmentStartDate) {
         this.treatmentStartDate = treatmentStartDate;
+    }
+
+    public String getProfilePicUrl() {
+        return profilePicUrl;
+    }
+
+    public void setProfilePicUrl(String profilePicUrl) {
+        this.profilePicUrl = profilePicUrl;
     }
 }

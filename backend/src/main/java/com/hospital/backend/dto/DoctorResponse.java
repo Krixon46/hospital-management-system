@@ -8,19 +8,24 @@ public class DoctorResponse {
     private String department;
     private String degree;
     private int yearsOfExperience;
+    private String profilePicUrl;
+    private String signatureUrl;
 
     public DoctorResponse() {
     }
 
     public DoctorResponse(Long id, String name, String email,
                           String department, String degree,
-                          int yearsOfExperience) {
+                          int yearsOfExperience, String profilePicUrl,
+                          String signatureUrl) {
         this.id = id;
         this.name = name;
         this.email = email;
         this.department = department;
         this.degree = degree;
         this.yearsOfExperience = yearsOfExperience;
+        this.profilePicUrl = profilePicUrl;
+        this.signatureUrl = signatureUrl;
     }
 
     public Long getId() {
@@ -69,5 +74,21 @@ public class DoctorResponse {
 
     public void setYearsOfExperience(int yearsOfExperience) {
         this.yearsOfExperience = yearsOfExperience;
+    }
+
+    public String getProfilePicUrl() {
+        return profilePicUrl;
+    }
+
+    public void setProfilePicUrl(String profilePicUrl) {
+        this.profilePicUrl = profilePicUrl;
+    }
+
+    public String getSignatureUrl() {
+        return signatureUrl;
+    }
+
+    public void setSignatureUrl(String signatureUrl) {
+        this.signatureUrl = signatureUrl;
     }
 }

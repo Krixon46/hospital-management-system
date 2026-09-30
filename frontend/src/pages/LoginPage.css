@@ -379,3 +379,22 @@
         font-size: 0.75rem;
     }
 }
+
+.hms-login__back-btn {
+    background: none;
+    border: none;
+    color: var(--color-accent);
+    cursor: pointer;
+    font-size: 0.9rem;
+    font-weight: 600;
+    padding: 0.5rem 0;
+    margin-bottom: 0.5rem;
+    display: flex;
+    align-items: center;
+    gap: 0.3rem;
+    transition: color 0.2s;
+}
+
+.hms-login__back-btn:hover {
+    color: var(--color-text);
+}

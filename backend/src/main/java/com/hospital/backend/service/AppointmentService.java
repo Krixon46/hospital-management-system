@@ -17,7 +17,10 @@ import com.hospital.backend.repository.UserRepository;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
+import java.time.LocalDate;
+import java.time.format.DateTimeFormatter;
 import java.util.List;
+import java.util.Random;
 
 @Service
 public class AppointmentService {
@@ -26,6 +29,7 @@ public class AppointmentService {
     private final UserRepository userRepository;
     private final DoctorRepository doctorRepository;
     private final HospitalRepository hospitalRepository;
+    private final Random random = new Random();
 
     public AppointmentService(AppointmentRepository appointmentRepository,
                               UserRepository userRepository,
@@ -35,6 +39,12 @@ public class AppointmentService {
         this.userRepository = userRepository;
         this.doctorRepository = doctorRepository;
         this.hospitalRepository = hospitalRepository;
+    }
+
+    private String generateBookingId() {
+        String datePart = LocalDate.now().format(DateTimeFormatter.ofPattern("yyyyMMdd"));
+        String randomPart = String.format("%04d", random.nextInt(10000));
+        return "BK-" + datePart + "-" + randomPart;
     }
 
     @Transactional
@@ -66,6 +76,7 @@ public class AppointmentService {
         }
 
         Appointment appointment = new Appointment();
+        appointment.setBookingId(generateBookingId());
         appointment.setPatient(patient);
         appointment.setDoctor(doctor);
         appointment.setHospital(hospital);
@@ -99,6 +110,42 @@ public class AppointmentService {
                 .toList();
     }
 
+    public List<AppointmentResponse> getAppointmentsForDoctorAndPatient(
+            String doctorEmail, Long patientId) {
+        Doctor doctor = doctorRepository.findByUser_Email(doctorEmail)
+                .orElseThrow(() -> new NotFoundException("Doctor not found"));
+        return appointmentRepository
+                .findByDoctor_IdAndPatient_IdOrderByAppointmentDateDesc(
+                        doctor.getId(), patientId)
+                .stream()
+                .map(this::toResponse)
+                .toList();
+    }
+
+    @Transactional
+    public AppointmentResponse updateStatus(Long appointmentId, String status,
+                                             String doctorEmail) {
+        Doctor doctor = doctorRepository.findByUser_Email(doctorEmail)
+                .orElseThrow(() -> new NotFoundException("Doctor not found"));
+
+        Appointment appointment = appointmentRepository.findById(appointmentId)
+                .orElseThrow(() -> new NotFoundException("Appointment not found"));
+
+        if (!appointment.getDoctor().getId().equals(doctor.getId())) {
+            throw new BadRequestException(
+                    "You can only update your own appointments");
+        }
+
+        try {
+            appointment.setStatus(AppointmentStatus.valueOf(status.toUpperCase()));
+        } catch (IllegalArgumentException e) {
+            throw new BadRequestException("Invalid status: " + status);
+        }
+
+        appointment = appointmentRepository.save(appointment);
+        return toResponse(appointment);
+    }
+
     public long countAppointments() {
         return appointmentRepository.count();
     }
@@ -106,6 +153,7 @@ public class AppointmentService {
     private AppointmentResponse toResponse(Appointment appointment) {
         return new AppointmentResponse(
                 appointment.getId(),
+                appointment.getBookingId(),
                 appointment.getPatient().getName(),
                 appointment.getPatient().getEmail(),
                 appointment.getDoctor().getUser().getName(),

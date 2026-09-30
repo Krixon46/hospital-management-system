@@ -14,6 +14,8 @@ public class Doctor {
 
     private int yearsOfExperience;
 
+    private String signatureUrl;
+
     @OneToOne
     private User user;
 
@@ -50,6 +52,14 @@ public class Doctor {
 
     public void setYearsOfExperience(int yearsOfExperience) {
         this.yearsOfExperience = yearsOfExperience;
+    }
+
+    public String getSignatureUrl() {
+        return signatureUrl;
+    }
+
+    public void setSignatureUrl(String signatureUrl) {
+        this.signatureUrl = signatureUrl;
     }
 
     public User getUser() {

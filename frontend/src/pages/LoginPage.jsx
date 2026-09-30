@@ -22,7 +22,7 @@ const roles = [
     },
 ];
 
-export default function LoginPage({ onLoginSuccess }) {
+export default function LoginPage({ onLoginSuccess, onBackToHome }) {
     const [role, setRole] = useState("DOCTOR");
     const [email, setEmail] = useState("");
     const [password, setPassword] = useState("");
@@ -176,6 +176,15 @@ export default function LoginPage({ onLoginSuccess }) {
 
             <main className="hms-login__form-panel">
                 <div className="hms-login__form-wrap">
+                    {onBackToHome && (
+                        <button
+                            type="button"
+                            className="hms-login__back-btn"
+                            onClick={onBackToHome}
+                        >
+                            ← Back to Home
+                        </button>
+                    )}
                     <div className="hms-login__form-head">
                         <p className="hms-login__eyebrow">
                             HOSPITAL MANAGEMENT SYSTEM

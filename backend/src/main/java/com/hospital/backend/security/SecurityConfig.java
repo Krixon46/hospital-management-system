@@ -88,6 +88,10 @@ public class SecurityConfig {
                         .requestMatchers("/api/public/**")
                         .permitAll()
 
+                        // Uploaded files (profile pics, signatures)
+                        .requestMatchers("/uploads/**")
+                        .permitAll()
+
                         // Admin access
                         .requestMatchers("/api/admin/**")
                         .hasRole("ADMIN")

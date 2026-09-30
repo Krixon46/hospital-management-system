@@ -3,6 +3,7 @@ package com.hospital.backend.service;
 import com.hospital.backend.dto.DoctorRequest;
 import com.hospital.backend.dto.DoctorResponse;
 import com.hospital.backend.dto.DoctorSearchResponse;
+import com.hospital.backend.dto.DoctorSuggestResponse;
 import com.hospital.backend.entity.Doctor;
 import com.hospital.backend.entity.User;
 import com.hospital.backend.enums.Role;
@@ -109,6 +110,32 @@ public class DoctorService {
                 .toList();
     }
 
+    public List<DoctorSuggestResponse> suggestDoctors(String query) {
+        String cleanQuery = query;
+        // Strip "Dr." or "Dr " prefix so users can type "Dr. R" and match "Rahul"
+        if (cleanQuery != null) {
+            cleanQuery = cleanQuery.trim();
+            if (cleanQuery.toLowerCase().startsWith("dr.")) {
+                cleanQuery = cleanQuery.substring(3).trim();
+            } else if (cleanQuery.toLowerCase().startsWith("dr ")) {
+                cleanQuery = cleanQuery.substring(3).trim();
+            }
+        }
+
+        List<Doctor> doctors;
+        if (cleanQuery == null || cleanQuery.isBlank()) {
+            doctors = doctorRepository.findAll();
+        } else {
+            doctors = doctorRepository
+                    .findByUser_NameContainingIgnoreCaseOrDepartmentContainingIgnoreCase(
+                            cleanQuery, cleanQuery);
+        }
+
+        return doctors.stream()
+                .map(d -> new DoctorSuggestResponse(d.getId(), d.getUser().getName()))
+                .toList();
+    }
+
     private DoctorResponse toResponse(Doctor doctor) {
         return new DoctorResponse(
                 doctor.getId(),
@@ -116,7 +143,9 @@ public class DoctorService {
                 doctor.getUser().getEmail(),
                 doctor.getDepartment(),
                 doctor.getDegree(),
-                doctor.getYearsOfExperience()
+                doctor.getYearsOfExperience(),
+                doctor.getUser().getProfilePicUrl(),
+                doctor.getSignatureUrl()
         );
     }
 

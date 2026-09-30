@@ -7,6 +7,7 @@ import React, { useState } from "react";
     import { api } from "./services/api";
     import "./App.css";
     import "./dashboard.css";
+    import "./dashboard-v2.css";
 
     const STORAGE_KEY = "hmsUser";
 
@@ -39,7 +40,7 @@ import React, { useState } from "react";
       }
 
       if (!user && showHome) return <HomePage onSignIn={() => setShowHome(false)} />;
-      if (!user) return <LoginPage onLoginSuccess={handleLoginSuccess} />;
+      if (!user) return <LoginPage onLoginSuccess={handleLoginSuccess} onBackToHome={() => setShowHome(true)} />;
 
       const role = String(user.role || user.selectedRole || "").toUpperCase();
       if (role === "ADMIN") return <AdminDashboard user={user} onLogout={handleLogout} />;

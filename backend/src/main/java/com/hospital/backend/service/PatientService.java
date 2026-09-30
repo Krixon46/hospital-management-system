@@ -76,7 +76,8 @@ public class PatientService {
                 patient.getUser().getName(),
                 patient.getUser().getEmail(),
                 patient.getMedicalIssue(),
-                patient.getTreatmentStartDate()
+                patient.getTreatmentStartDate(),
+                patient.getUser().getProfilePicUrl()
         );
     }
 }

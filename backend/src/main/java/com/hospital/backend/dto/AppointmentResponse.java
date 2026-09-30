@@ -6,6 +6,7 @@ import java.time.LocalTime;
 public class AppointmentResponse {
 
     private Long id;
+    private String bookingId;
     private String patientName;
     private String patientEmail;
     private String doctorName;
@@ -21,12 +22,14 @@ public class AppointmentResponse {
     public AppointmentResponse() {
     }
 
-    public AppointmentResponse(Long id, String patientName, String patientEmail,
-                               String doctorName, String doctorDepartment, Long doctorId,
+    public AppointmentResponse(Long id, String bookingId, String patientName,
+                               String patientEmail, String doctorName,
+                               String doctorDepartment, Long doctorId,
                                String hospitalName, LocalDate appointmentDate,
                                LocalTime appointmentTime, String type,
                                String status, String notes) {
         this.id = id;
+        this.bookingId = bookingId;
         this.patientName = patientName;
         this.patientEmail = patientEmail;
         this.doctorName = doctorName;
@@ -46,6 +49,14 @@ public class AppointmentResponse {
 
     public void setId(Long id) {
         this.id = id;
+    }
+
+    public String getBookingId() {
+        return bookingId;
+    }
+
+    public void setBookingId(String bookingId) {
+        this.bookingId = bookingId;
     }
 
     public String getPatientName() {
