@@ -137,11 +137,85 @@ export const api = {
         return request("/api/admin/hospitals");
     },
 
+    async getInventoryManagers() {
+        return request("/api/admin/inventory-managers");
+    },
+
+    async getReceptionists() {
+        return request("/api/admin/receptionists");
+    },
+
+    async addReceptionist(payload) {
+        return request("/api/admin/receptionists", {
+            method: "POST",
+            body: JSON.stringify(payload),
+        });
+    },
+
+    async updateReceptionist(id, payload) {
+        return request(`/api/admin/receptionists/${id}`, {
+            method: "PUT",
+            body: JSON.stringify(payload),
+        });
+    },
+
+    async addInventoryManager(payload) {
+        return request("/api/admin/inventory-managers", {
+            method: "POST",
+            body: JSON.stringify(payload),
+        });
+    },
+
+    async updateInventoryManager(id, payload) {
+        return request(`/api/admin/inventory-managers/${id}`, {
+            method: "PUT",
+            body: JSON.stringify(payload),
+        });
+    },
+
     async addHospital(payload) {
         return request("/api/admin/hospitals", {
             method: "POST",
             body: JSON.stringify(payload),
         });
+    },
+
+    async updateHospital(id, payload) {
+        return request(`/api/admin/hospitals/${id}`, {
+            method: "PUT",
+            body: JSON.stringify(payload),
+        });
+    },
+
+    async uploadHospitalStamp(id, file) {
+        return uploadFile(`/api/admin/hospitals/${id}/stamp`, file);
+    },
+
+    // ----- Inventory Manager -----
+    async getMedicines() {
+        return request("/api/inventory/medicines");
+    },
+
+    async addMedicine(payload) {
+        return request("/api/inventory/medicines", {
+            method: "POST",
+            body: JSON.stringify(payload),
+        });
+    },
+
+    async updateMedicine(id, payload) {
+        return request(`/api/inventory/medicines/${id}`, {
+            method: "PUT",
+            body: JSON.stringify(payload),
+        });
+    },
+
+    async getInventoryProfile() {
+        return request("/api/inventory/profile");
+    },
+
+    async getInventoryHospitals() {
+        return request("/api/inventory/hospitals");
     },
 
     // ----- Doctor -----
@@ -195,6 +269,13 @@ export const api = {
         return uploadFile("/api/doctor/signature", file);
     },
 
+    async updateDoctorHospital(hospitalId) {
+        return request("/api/doctor/hospital", {
+            method: "PUT",
+            body: JSON.stringify({ hospitalId }),
+        });
+    },
+
     // ----- Patient -----
     async getPatientMe() {
         return request("/api/patient/me");
@@ -217,5 +298,96 @@ export const api = {
 
     async uploadPatientProfilePic(file) {
         return uploadFile("/api/patient/profile-pic", file);
+    },
+
+    // ----- Receptionist -----
+    async getReceptionistAppointments() {
+        return request("/api/receptionist/appointments");
+    },
+
+    async bookReceptionistAppointment(payload) {
+        return request("/api/receptionist/appointments", {
+            method: "POST",
+            body: JSON.stringify(payload),
+        });
+    },
+
+    async updateReceptionistAppointmentStatus(id, status) {
+        return request(`/api/receptionist/appointments/${id}/status`, {
+            method: "PUT",
+            body: JSON.stringify({ status }),
+        });
+    },
+
+    async updateReceptionistAppointment(id, payload) {
+        return request(`/api/receptionist/appointments/${id}`, {
+            method: "PUT",
+            body: JSON.stringify(payload),
+        });
+    },
+
+    async getReceptionistAmbulances() {
+        return request("/api/receptionist/ambulances");
+    },
+
+    async getReceptionistPatients() {
+        return request("/api/receptionist/patients");
+    },
+
+    async addReceptionistPatient(payload) {
+        return request("/api/receptionist/patients", {
+            method: "POST",
+            body: JSON.stringify(payload),
+        });
+    },
+
+    async updateReceptionistPatient(id, payload) {
+        return request(`/api/receptionist/patients/${id}`, {
+            method: "PUT",
+            body: JSON.stringify(payload),
+        });
+    },
+
+    async getPatientTimeline(patientId) {
+        return request(`/api/receptionist/patients/${patientId}/timeline`);
+    },
+
+    async getReceptionistReport(reportId) {
+        return request(`/api/receptionist/reports/${reportId}`);
+    },
+
+    async getReceptionistReportForAppointment(appointmentId) {
+        return request(`/api/receptionist/appointments/${appointmentId}/report`);
+    },
+
+    async getReceptionistDoctors() {
+        return request("/api/receptionist/doctors");
+    },
+
+    async getReceptionistHospitals() {
+        return request("/api/receptionist/hospitals");
+    },
+
+    // ----- Ambulance -----
+    async getAmbulances() {
+        return request("/api/inventory/ambulances");
+    },
+
+    async addAmbulance(payload) {
+        return request("/api/inventory/ambulances", {
+            method: "POST",
+            body: JSON.stringify(payload),
+        });
+    },
+
+    async updateAmbulance(id, payload) {
+        return request(`/api/inventory/ambulances/${id}`, {
+            method: "PUT",
+            body: JSON.stringify(payload),
+        });
+    },
+
+    async getAmbulanceAvailableCount() {
+        return request("/api/inventory/ambulances/available-count");
     },
 };

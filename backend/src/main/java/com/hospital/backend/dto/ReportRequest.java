@@ -1,6 +1,7 @@
 package com.hospital.backend.dto;
 
 import jakarta.validation.constraints.NotNull;
+import java.util.List;
 
 public class ReportRequest {
 
@@ -12,6 +13,31 @@ public class ReportRequest {
     private String medicinePrescribed;
 
     private String medicineDose;
+
+    private List<PrescribedItem> prescribedItems;
+
+    public static class PrescribedItem {
+        private Long medicineId;
+        private String medicineName;
+        private Integer quantity;
+
+        public PrescribedItem() {}
+
+        public PrescribedItem(Long medicineId, String medicineName, Integer quantity) {
+            this.medicineId = medicineId;
+            this.medicineName = medicineName;
+            this.quantity = quantity;
+        }
+
+        public Long getMedicineId() { return medicineId; }
+        public void setMedicineId(Long medicineId) { this.medicineId = medicineId; }
+
+        public String getMedicineName() { return medicineName; }
+        public void setMedicineName(String medicineName) { this.medicineName = medicineName; }
+
+        public Integer getQuantity() { return quantity; }
+        public void setQuantity(Integer quantity) { this.quantity = quantity; }
+    }
 
     public Long getAppointmentId() {
         return appointmentId;
@@ -43,5 +69,13 @@ public class ReportRequest {
 
     public void setMedicineDose(String medicineDose) {
         this.medicineDose = medicineDose;
+    }
+
+    public List<PrescribedItem> getPrescribedItems() {
+        return prescribedItems;
+    }
+
+    public void setPrescribedItems(List<PrescribedItem> prescribedItems) {
+        this.prescribedItems = prescribedItems;
     }
 }

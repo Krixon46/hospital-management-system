@@ -13,6 +13,12 @@ public class Patient {
 
     private LocalDate treatmentStartDate;
 
+    private Integer age;
+
+    private String gender;
+
+    private Boolean isEmergency = false;
+
     @OneToOne
     private User user;
 
@@ -41,6 +47,30 @@ public class Patient {
 
     public void setTreatmentStartDate(LocalDate treatmentStartDate) {
         this.treatmentStartDate = treatmentStartDate;
+    }
+
+    public Integer getAge() {
+        return age;
+    }
+
+    public void setAge(Integer age) {
+        this.age = age;
+    }
+
+    public String getGender() {
+        return gender;
+    }
+
+    public void setGender(String gender) {
+        this.gender = gender;
+    }
+
+    public Boolean getIsEmergency() {
+        return isEmergency != null && isEmergency;
+    }
+
+    public void setIsEmergency(Boolean isEmergency) {
+        this.isEmergency = isEmergency;
     }
 
     public User getUser() {

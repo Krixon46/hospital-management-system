@@ -5,5 +5,8 @@ public enum AppointmentType {
     CHECKUP,
     PREVENTIVE,
     WOMENS_HEALTH,
-    CHILDRENS_CARE
+    CHILDRENS_CARE,
+    SPECIALIST,
+    FOLLOW_UP,
+    EMERGENCY
 }

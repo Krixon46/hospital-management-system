@@ -59,7 +59,8 @@ public class DoctorController {
 
     @GetMapping("/patients")
     public ResponseEntity<List<PatientResponse>> allPatients() {
-        return ResponseEntity.ok(patientService.getAllPatients());
+        String email = currentUserEmail();
+        return ResponseEntity.ok(patientService.getPatientsForDoctor(email));
     }
 
     @GetMapping("/appointments")
@@ -103,6 +104,14 @@ public class DoctorController {
         String status = body.getOrDefault("status", "COMPLETED");
         return ResponseEntity.ok(
                 appointmentService.updateStatus(id, status, email));
+    }
+
+    @PutMapping("/hospital")
+    public ResponseEntity<DoctorResponse> updateHospital(
+            @RequestBody Map<String, Long> body) {
+        String email = currentUserEmail();
+        Long hospitalId = body.get("hospitalId");
+        return ResponseEntity.ok(doctorService.updateDoctorHospital(email, hospitalId));
     }
 
     @PostMapping("/profile-pic")

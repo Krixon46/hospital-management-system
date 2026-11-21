@@ -1,6 +1,5 @@
 package com.hospital.backend.controller;
 
-
 import com.hospital.backend.dto.AuthResponse;
 import com.hospital.backend.dto.LoginRequest;
 import com.hospital.backend.entity.User;
@@ -16,7 +15,7 @@ import org.springframework.security.web.context.HttpSessionSecurityContextReposi
 import org.springframework.security.web.context.SecurityContextRepository;
 import org.springframework.web.bind.annotation.*;
 
-        import jakarta.servlet.http.HttpServletRequest;
+import jakarta.servlet.http.HttpServletRequest;
 import jakarta.servlet.http.HttpServletResponse;
 
 @RestController
@@ -50,6 +49,21 @@ public class AuthController {
                         )
                 );
 
+        User user = userRepository.findByEmail(request.getEmail())
+                .orElseThrow(() ->
+                        new BadRequestException("User not found"));
+
+        // If a specific role was selected on the login screen, verify that the authenticated account has that role
+        if (request.getRole() != null && !request.getRole().isBlank()) {
+            if (!user.getRole().name().equalsIgnoreCase(request.getRole().trim())) {
+                SecurityContextHolder.clearContext();
+                String readableExpected = request.getRole().replace("_", " ").toLowerCase();
+                String readableActual = user.getRole().name().replace("_", " ").toLowerCase();
+                throw new BadRequestException("Access denied: You selected '" + readableExpected + 
+                        "', but this account is registered as '" + readableActual + "'. Please choose the correct role.");
+            }
+        }
+
         SecurityContext context =
                 SecurityContextHolder.createEmptyContext();
 
@@ -62,10 +76,6 @@ public class AuthController {
                 httpRequest,
                 httpResponse
         );
-
-        User user = userRepository.findByEmail(request.getEmail())
-                .orElseThrow(() ->
-                        new BadRequestException("User not found"));
 
         AuthResponse.UserInfo userInfo = new AuthResponse.UserInfo(
                 user.getId(),

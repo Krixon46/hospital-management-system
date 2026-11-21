@@ -1,6 +1,5 @@
 package com.hospital.backend.config;
 
-
 import com.hospital.backend.entity.Doctor;
 import com.hospital.backend.entity.Hospital;
 import com.hospital.backend.entity.Patient;
@@ -15,9 +14,20 @@ import com.hospital.backend.repository.UserRepository;
 import org.springframework.boot.CommandLineRunner;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
+import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.security.crypto.password.PasswordEncoder;
 
 import java.time.LocalDate;
+import java.util.List;
+
+import com.hospital.backend.entity.InventoryManager;
+import com.hospital.backend.entity.Medicine;
+import com.hospital.backend.entity.Receptionist;
+import com.hospital.backend.entity.Ambulance;
+import com.hospital.backend.repository.InventoryManagerRepository;
+import com.hospital.backend.repository.MedicineRepository;
+import com.hospital.backend.repository.ReceptionistRepository;
+import com.hospital.backend.repository.AmbulanceRepository;
 
 @Configuration
 public class DataInitializer {
@@ -29,69 +39,22 @@ public class DataInitializer {
             PatientRepository patientRepository,
             HospitalRepository hospitalRepository,
             ServiceCategoryRepository serviceCategoryRepository,
-            PasswordEncoder passwordEncoder) {
+            InventoryManagerRepository inventoryManagerRepository,
+            MedicineRepository medicineRepository,
+            ReceptionistRepository receptionistRepository,
+            AmbulanceRepository ambulanceRepository,
+            PasswordEncoder passwordEncoder,
+            JdbcTemplate jdbcTemplate) {
 
         return args -> {
-
-            if (userRepository.count() == 0) {
-
-                User admin = new User();
-                admin.setName("Admin");
-                admin.setEmail("admin@gmail.com");
-                admin.setPassword(
-                        passwordEncoder.encode("1234")
-                );
-                admin.setRole(Role.ADMIN);
-
-                User doctor = new User();
-                doctor.setName("Dr. Rahul");
-                doctor.setEmail("doctor@gmail.com");
-                doctor.setPassword(
-                        passwordEncoder.encode("1234")
-                );
-                doctor.setRole(Role.DOCTOR);
-
-                User patient = new User();
-                patient.setName("Patient One");
-                patient.setEmail("patient@gmail.com");
-                patient.setPassword(
-                        passwordEncoder.encode("1234")
-                );
-                patient.setRole(Role.PATIENT);
-
-                userRepository.save(admin);
-                userRepository.save(doctor);
-                userRepository.save(patient);
-
-                System.out.println("Test users created!");
+            // Drop legacy check constraint if present so RECEPTIONIST role can be stored
+            try {
+                jdbcTemplate.execute("ALTER TABLE users DROP CONSTRAINT IF EXISTS users_role_check");
+            } catch (Exception e) {
+                System.out.println("Note: users_role_check drop ignored: " + e.getMessage());
             }
 
-            // Link a Doctor profile for the seeded doctor user (only if empty)
-            if (doctorRepository.count() == 0) {
-                userRepository.findByEmail("doctor@gmail.com").ifPresent(doctorUser -> {
-                    Doctor doctor = new Doctor();
-                    doctor.setUser(doctorUser);
-                    doctor.setDepartment("Cardiologist");
-                    doctor.setDegree("MD");
-                    doctor.setYearsOfExperience(10);
-                    doctorRepository.save(doctor);
-                    System.out.println("Seed doctor profile created");
-                });
-            }
-
-            // Link a Patient profile for the seeded patient user (only if empty)
-            if (patientRepository.count() == 0) {
-                userRepository.findByEmail("patient@gmail.com").ifPresent(patientUser -> {
-                    Patient patient = new Patient();
-                    patient.setUser(patientUser);
-                    patient.setMedicalIssue("Chest pain and shortness of breath");
-                    patient.setTreatmentStartDate(LocalDate.of(2026, 9, 1));
-                    patientRepository.save(patient);
-                    System.out.println("Seed patient profile created");
-                });
-            }
-
-            // Seed hospitals (only if empty)
+            // 1. Seed hospitals first so doctors and appointments can reference them
             if (hospitalRepository.count() == 0) {
                 Hospital h1 = new Hospital();
                 h1.setName("Total Care Central Hospital");
@@ -126,7 +89,153 @@ public class DataInitializer {
                 System.out.println("Seed hospitals created");
             }
 
-            // Seed service categories (only if empty)
+            List<Hospital> allHospitals = hospitalRepository.findAll();
+            Hospital hCentral = allHospitals.isEmpty() ? null : allHospitals.get(0);
+            Hospital hWomens = allHospitals.size() > 1 ? allHospitals.get(1) : hCentral;
+            Hospital hChildren = allHospitals.size() > 2 ? allHospitals.get(2) : hCentral;
+
+            // 2. Base test users
+            if (userRepository.count() == 0) {
+                User admin = new User();
+                admin.setName("Admin");
+                admin.setEmail("admin@gmail.com");
+                admin.setPassword(passwordEncoder.encode("1234"));
+                admin.setRole(Role.ADMIN);
+
+                User doctor = new User();
+                doctor.setName("Dr. Rahul");
+                doctor.setEmail("doctor@gmail.com");
+                doctor.setPassword(passwordEncoder.encode("1234"));
+                doctor.setRole(Role.DOCTOR);
+
+                User patient = new User();
+                patient.setName("Patient One");
+                patient.setEmail("patient@gmail.com");
+                patient.setPassword(passwordEncoder.encode("1234"));
+                patient.setRole(Role.PATIENT);
+
+                User receptionist = new User();
+                receptionist.setName("Front Desk Receptionist");
+                receptionist.setEmail("receptionist@gmail.com");
+                receptionist.setPassword(passwordEncoder.encode("1234"));
+                receptionist.setRole(Role.RECEPTIONIST);
+
+                userRepository.save(admin);
+                userRepository.save(doctor);
+                userRepository.save(patient);
+                userRepository.save(receptionist);
+
+                System.out.println("Test users created!");
+            }
+
+            // Ensure receptionist exists even if users already exist
+            User receptionistUser = userRepository.findByEmail("receptionist@gmail.com").orElse(null);
+            if (receptionistUser == null) {
+                User rec = new User();
+                rec.setName("Pooja Roy");
+                rec.setEmail("receptionist@gmail.com");
+                rec.setPassword(passwordEncoder.encode("1234"));
+                rec.setRole(Role.RECEPTIONIST);
+                receptionistUser = userRepository.save(rec);
+                System.out.println("Receptionist user created");
+            }
+            if (receptionistRepository.findByUser_Email("receptionist@gmail.com").isEmpty()) {
+                Receptionist recProfile = new Receptionist();
+                recProfile.setUser(receptionistUser);
+                recProfile.setAge(29);
+                recProfile.setPhoneNumber("+91 98301 55667");
+                recProfile.setJoiningDate(LocalDate.of(2023, 5, 10));
+                recProfile.setCampus(hCentral);
+                receptionistRepository.save(recProfile);
+                System.out.println("Receptionist profile linked");
+            }
+
+            // 3. Link Doctor profiles
+            if (doctorRepository.count() == 0) {
+                userRepository.findByEmail("doctor@gmail.com").ifPresent(doctorUser -> {
+                    Doctor doctor = new Doctor();
+                    doctor.setUser(doctorUser);
+                    doctor.setDepartment("Cardiologist");
+                    doctor.setDegree("MD");
+                    doctor.setYearsOfExperience(10);
+                    doctor.setHospital(hCentral);
+                    doctorRepository.save(doctor);
+                    System.out.println("Seed doctor profile created");
+                });
+
+                // Additional sample doctors across departments & hospital campuses
+                createSampleDoctor(userRepository, doctorRepository, passwordEncoder,
+                        "Dr. Priya Sharma", "priya.sharma@hospital.com", "Neurologist", "MD, DM", 8, hCentral);
+                createSampleDoctor(userRepository, doctorRepository, passwordEncoder,
+                        "Dr. Ananya Sen", "ananya.sen@hospital.com", "Gynecologist", "MS, DNB", 12, hWomens);
+                createSampleDoctor(userRepository, doctorRepository, passwordEncoder,
+                        "Dr. Arnab Mukherjee", "arnab.m@hospital.com", "Pediatrician", "MD, DCH", 7, hChildren);
+                createSampleDoctor(userRepository, doctorRepository, passwordEncoder,
+                        "Dr. Vikram Roy", "vikram.roy@hospital.com", "General Physician", "MBBS, MD", 15, hCentral);
+            } else {
+                // If existing doctor doesn't have a hospital assigned, assign hCentral
+                doctorRepository.findAll().forEach(d -> {
+                    if (d.getHospital() == null && hCentral != null) {
+                        d.setHospital(hCentral);
+                        doctorRepository.save(d);
+                    }
+                });
+            }
+
+            // 4. Link Patient profile
+            if (patientRepository.count() == 0) {
+                userRepository.findByEmail("patient@gmail.com").ifPresent(patientUser -> {
+                    Patient patient = new Patient();
+                    patient.setUser(patientUser);
+                    patient.setMedicalIssue("Chest pain and shortness of breath");
+                    patient.setTreatmentStartDate(LocalDate.of(2026, 9, 1));
+                    patient.setAge(34);
+                    patient.setGender("Male");
+                    patientRepository.save(patient);
+                    System.out.println("Seed patient profile created");
+                });
+            } else {
+                patientRepository.findAll().forEach(p -> {
+                    if (p.getAge() == null) {
+                        p.setAge(34);
+                        p.setGender("Male");
+                        patientRepository.save(p);
+                    }
+                });
+            }
+
+            // 5. Seed Inventory Manager
+            if (userRepository.findByEmail("inventory@gmail.com").isEmpty()) {
+                User invUser = new User();
+                invUser.setName("Rajesh Sharma");
+                invUser.setEmail("inventory@gmail.com");
+                invUser.setPassword(passwordEncoder.encode("1234"));
+                invUser.setRole(Role.INVENTORY_MANAGER);
+                invUser = userRepository.save(invUser);
+
+                InventoryManager manager = new InventoryManager();
+                manager.setUser(invUser);
+                manager.setAge(38);
+                manager.setPhoneNumber("+91 98765 43210");
+                manager.setJoiningDate(LocalDate.of(2023, 3, 15));
+                manager.setCampus(hCentral);
+                inventoryManagerRepository.save(manager);
+                System.out.println("Seed inventory manager created");
+            }
+
+            // 6. Seed sample medicines
+            if (medicineRepository.count() == 0) {
+                createSampleMedicine(medicineRepository, "Paracetamol 500mg", "Analgesic & Antipyretic", "Tablets", 450, "IN_STOCK", LocalDate.of(2026, 12, 31), hCentral);
+                createSampleMedicine(medicineRepository, "Amoxicillin 500mg", "Broad-spectrum Antibiotic", "Capsules", 120, "IN_STOCK", LocalDate.of(2026, 10, 15), hCentral);
+                createSampleMedicine(medicineRepository, "Cetirizine 10mg", "Antihistamine / Anti-allergy", "Tablets", 35, "LOW_STOCK", LocalDate.of(2026, 8, 20), hCentral);
+                createSampleMedicine(medicineRepository, "Metformin 500mg", "Oral Anti-diabetic", "Tablets", 0, "OUT_OF_STOCK", LocalDate.of(2025, 11, 30), hCentral);
+                createSampleMedicine(medicineRepository, "Pantoprazole 40mg", "Proton Pump Inhibitor / Antacid", "Tablets", 300, "IN_STOCK", LocalDate.of(2027, 2, 28), hCentral);
+                createSampleMedicine(medicineRepository, "Azithromycin 250mg", "Macrolide Antibiotic", "Tablets", 18, "LOW_STOCK", LocalDate.of(2026, 6, 30), hCentral);
+                createSampleMedicine(medicineRepository, "Ibuprofen 400mg", "Non-steroidal Anti-inflammatory", "Tablets", 260, "IN_STOCK", LocalDate.of(2027, 4, 15), hCentral);
+                System.out.println("Seed medicines created");
+            }
+
+            // 7. Seed service categories (only if empty)
             if (serviceCategoryRepository.count() == 0) {
                 ServiceCategory sc1 = new ServiceCategory();
                 sc1.setName("Preventive Health");
@@ -162,6 +271,67 @@ public class DataInitializer {
 
                 System.out.println("Seed service categories created");
             }
+
+            // Seed Ambulances if none exist
+            if (ambulanceRepository.count() == 0) {
+                Hospital primaryHosp = hospitalRepository.findAll().stream().findFirst().orElse(null);
+
+                Ambulance a1 = new Ambulance();
+                a1.setVehicleNumber("AMB-WB-01");
+                a1.setStatus("AVAILABLE");
+                a1.setHospital(primaryHosp);
+                ambulanceRepository.save(a1);
+
+                Ambulance a2 = new Ambulance();
+                a2.setVehicleNumber("AMB-WB-02");
+                a2.setStatus("AVAILABLE");
+                a2.setHospital(primaryHosp);
+                ambulanceRepository.save(a2);
+
+                Ambulance a3 = new Ambulance();
+                a3.setVehicleNumber("AMB-WB-03");
+                a3.setStatus("AVAILABLE");
+                a3.setHospital(primaryHosp);
+                ambulanceRepository.save(a3);
+
+                System.out.println("Seed ambulances created (3 units available)");
+            }
         };
+    }
+
+    private void createSampleDoctor(UserRepository userRepository,
+                                    DoctorRepository doctorRepository,
+                                    PasswordEncoder passwordEncoder,
+                                    String name, String email, String dept,
+                                    String degree, int exp, Hospital hospital) {
+        if (userRepository.findByEmail(email).isEmpty()) {
+            User u = new User();
+            u.setName(name);
+            u.setEmail(email);
+            u.setPassword(passwordEncoder.encode("1234"));
+            u.setRole(Role.DOCTOR);
+            u = userRepository.save(u);
+
+            Doctor d = new Doctor();
+            d.setUser(u);
+            d.setDepartment(dept);
+            d.setDegree(degree);
+            d.setYearsOfExperience(exp);
+            d.setHospital(hospital);
+            doctorRepository.save(d);
+        }
+    }
+
+    private void createSampleMedicine(MedicineRepository repo, String name, String desc, String cat,
+                                      int qty, String status, LocalDate expiry, Hospital hospital) {
+        Medicine m = new Medicine();
+        m.setName(name);
+        m.setDescription(desc);
+        m.setCategory(cat);
+        m.setQuantity(qty);
+        m.setStockStatus(status);
+        m.setExpiryDate(expiry);
+        m.setHospital(hospital);
+        repo.save(m);
     }
 }

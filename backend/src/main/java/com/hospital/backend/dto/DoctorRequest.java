@@ -24,6 +24,8 @@ public class DoctorRequest {
     @Min(value = 0, message = "Years of experience cannot be negative")
     private Integer yearsOfExperience;
 
+    private Long hospitalId;
+
     public String getName() {
         return name;
     }
@@ -62,5 +64,13 @@ public class DoctorRequest {
 
     public void setYearsOfExperience(Integer yearsOfExperience) {
         this.yearsOfExperience = yearsOfExperience;
+    }
+
+    public Long getHospitalId() {
+        return hospitalId;
+    }
+
+    public void setHospitalId(Long hospitalId) {
+        this.hospitalId = hospitalId;
     }
 }

@@ -2,8 +2,6 @@ package com.hospital.backend.dto;
 
 import jakarta.validation.constraints.Email;
 import jakarta.validation.constraints.NotBlank;
-import jakarta.validation.constraints.NotNull;
-import jakarta.validation.constraints.PastOrPresent;
 
 import java.time.LocalDate;
 
@@ -16,12 +14,15 @@ public class PatientRequest {
     @Email(message = "Email must be valid")
     private String email;
 
-    @NotBlank(message = "Medical symptom or issue is required")
+    // Optional — not required when creating patient via appointment booking
     private String medicalIssue;
 
-    @NotNull(message = "Treatment start date is required")
-    @PastOrPresent(message = "Treatment start date cannot be in the future")
+    // Optional — will default to today if not provided
     private LocalDate treatmentStartDate;
+
+    private Integer age;
+
+    private String gender;
 
     public String getName() {
         return name;
@@ -53,5 +54,21 @@ public class PatientRequest {
 
     public void setTreatmentStartDate(LocalDate treatmentStartDate) {
         this.treatmentStartDate = treatmentStartDate;
+    }
+
+    public Integer getAge() {
+        return age;
+    }
+
+    public void setAge(Integer age) {
+        this.age = age;
+    }
+
+    public String getGender() {
+        return gender;
+    }
+
+    public void setGender(String gender) {
+        this.gender = gender;
     }
 }

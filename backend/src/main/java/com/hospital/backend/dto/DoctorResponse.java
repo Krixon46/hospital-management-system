@@ -10,6 +10,10 @@ public class DoctorResponse {
     private int yearsOfExperience;
     private String profilePicUrl;
     private String signatureUrl;
+    private Long hospitalId;
+    private String hospitalName;
+    private String hospitalCity;
+    private String hospitalAddress;
 
     public DoctorResponse() {
     }
@@ -26,6 +30,26 @@ public class DoctorResponse {
         this.yearsOfExperience = yearsOfExperience;
         this.profilePicUrl = profilePicUrl;
         this.signatureUrl = signatureUrl;
+    }
+
+    public DoctorResponse(Long id, String name, String email,
+                          String department, String degree,
+                          int yearsOfExperience, String profilePicUrl,
+                          String signatureUrl, Long hospitalId,
+                          String hospitalName, String hospitalCity,
+                          String hospitalAddress) {
+        this.id = id;
+        this.name = name;
+        this.email = email;
+        this.department = department;
+        this.degree = degree;
+        this.yearsOfExperience = yearsOfExperience;
+        this.profilePicUrl = profilePicUrl;
+        this.signatureUrl = signatureUrl;
+        this.hospitalId = hospitalId;
+        this.hospitalName = hospitalName;
+        this.hospitalCity = hospitalCity;
+        this.hospitalAddress = hospitalAddress;
     }
 
     public Long getId() {
@@ -90,5 +114,37 @@ public class DoctorResponse {
 
     public void setSignatureUrl(String signatureUrl) {
         this.signatureUrl = signatureUrl;
+    }
+
+    public Long getHospitalId() {
+        return hospitalId;
+    }
+
+    public void setHospitalId(Long hospitalId) {
+        this.hospitalId = hospitalId;
+    }
+
+    public String getHospitalName() {
+        return hospitalName;
+    }
+
+    public void setHospitalName(String hospitalName) {
+        this.hospitalName = hospitalName;
+    }
+
+    public String getHospitalCity() {
+        return hospitalCity;
+    }
+
+    public void setHospitalCity(String hospitalCity) {
+        this.hospitalCity = hospitalCity;
+    }
+
+    public String getHospitalAddress() {
+        return hospitalAddress;
+    }
+
+    public void setHospitalAddress(String hospitalAddress) {
+        this.hospitalAddress = hospitalAddress;
     }
 }

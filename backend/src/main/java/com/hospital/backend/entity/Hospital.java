@@ -94,4 +94,14 @@ public class Hospital {
     public void setIs24Hours(boolean is24Hours) {
         this.is24Hours = is24Hours;
     }
+
+    private String officialStampUrl;
+
+    public String getOfficialStampUrl() {
+        return officialStampUrl;
+    }
+
+    public void setOfficialStampUrl(String officialStampUrl) {
+        this.officialStampUrl = officialStampUrl;
+    }
 }

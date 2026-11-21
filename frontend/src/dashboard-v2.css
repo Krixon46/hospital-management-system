@@ -3,14 +3,14 @@
    ============================================ */
 
 :root {
-    --db-sidebar-bg: #0f172a;
+    --db-sidebar-bg: #091e36;
     --db-sidebar-text: #94a3b8;
-    --db-sidebar-active: #3b82f6;
-    --db-sidebar-hover: #1e293b;
-    --db-content-bg: #f1f5f9;
+    --db-sidebar-active: #38bdf8;
+    --db-sidebar-hover: #0f2d52;
+    --db-content-bg: #f8fafc;
     --db-card-bg: #ffffff;
-    --db-primary: #2563eb;
-    --db-primary-dark: #1e40af;
+    --db-primary: #0284c7;
+    --db-primary-dark: #0369a1;
     --db-success: #10b981;
     --db-warning: #f59e0b;
     --db-danger: #ef4444;
@@ -42,7 +42,182 @@
     left: 0;
     bottom: 0;
     z-index: 50;
+    overflow: hidden;
     transition: transform 0.3s ease;
+}
+
+/* TotalCare Brand Header */
+.db-sidebar__brand {
+    display: flex;
+    align-items: center;
+    gap: 0.75rem;
+    padding: 1.25rem 1.25rem 1rem;
+    border-bottom: 1px solid rgba(255,255,255,0.07);
+    flex-shrink: 0;
+}
+
+.db-brand-icon {
+    width: 38px;
+    height: 38px;
+    border-radius: 10px;
+    background: linear-gradient(135deg, #3b82f6, #8b5cf6);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    color: #fff;
+    flex-shrink: 0;
+    box-shadow: 0 4px 12px rgba(59,130,246,0.35);
+}
+
+.db-brand-text {
+    display: flex;
+    flex-direction: column;
+    min-width: 0;
+}
+
+.db-brand-title {
+    font-size: 1.1rem;
+    font-weight: 800;
+    color: #f1f5f9;
+    line-height: 1.2;
+    letter-spacing: -0.3px;
+}
+
+.db-brand-title span {
+    color: #38bdf8;
+}
+
+.db-brand-subtitle {
+    font-size: 0.68rem;
+    color: #64748b;
+    font-weight: 500;
+    text-transform: uppercase;
+    letter-spacing: 0.08em;
+    margin-top: 0.1rem;
+}
+
+/* Sidebar Footer */
+.db-sidebar__footer {
+    padding: 0.75rem 0.75rem 1rem;
+    border-top: 1px solid rgba(255,255,255,0.07);
+    flex-shrink: 0;
+}
+
+.db-user-pill {
+    display: flex;
+    align-items: center;
+    gap: 0.6rem;
+    padding: 0.5rem 0.6rem;
+    border-radius: 8px;
+    background: rgba(255,255,255,0.04);
+    margin-bottom: 0.5rem;
+}
+
+.db-user-pill__avatar {
+    width: 34px;
+    height: 34px;
+    border-radius: 50%;
+    background: linear-gradient(135deg, #3b82f6, #8b5cf6);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 0.9rem;
+    font-weight: 700;
+    color: #fff;
+    flex-shrink: 0;
+}
+
+.db-user-pill__info {
+    min-width: 0;
+}
+
+.db-user-pill__name {
+    font-size: 0.82rem;
+    font-weight: 600;
+    color: #f1f5f9;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+}
+
+.db-user-pill__role {
+    font-size: 0.7rem;
+    color: #64748b;
+    margin-top: 0.05rem;
+}
+
+.db-logout-btn {
+    display: flex;
+    align-items: center;
+    gap: 0.6rem;
+    width: 100%;
+    padding: 0.55rem 0.75rem;
+    background: rgba(239,68,68,0.08);
+    border: 1px solid rgba(239,68,68,0.15);
+    border-radius: 8px;
+    color: #f87171;
+    font-size: 0.85rem;
+    font-weight: 500;
+    cursor: pointer;
+    transition: all 0.2s;
+    text-align: left;
+}
+
+.db-logout-btn:hover {
+    background: rgba(239,68,68,0.15);
+    color: #fca5a5;
+    border-color: rgba(239,68,68,0.3);
+}
+
+/* Alias: .db-nav = .db-sidebar__nav for backwards compat */
+.db-nav {
+    flex: 1;
+    padding: 1rem 0;
+    overflow-y: auto;
+}
+
+.db-nav__item {
+    display: flex;
+    align-items: center;
+    gap: 0.75rem;
+    padding: 0.7rem 1.25rem;
+    font-size: 0.88rem;
+    color: var(--db-sidebar-text);
+    background: none;
+    border: none;
+    width: 100%;
+    text-align: left;
+    cursor: pointer;
+    transition: all 0.2s;
+    position: relative;
+    font-family: inherit;
+}
+
+.db-nav__item:hover {
+    background: var(--db-sidebar-hover);
+    color: #f1f5f9;
+}
+
+.db-nav__item.active {
+    background: rgba(59,130,246,0.15);
+    color: var(--db-sidebar-active);
+}
+
+.db-nav__item.active::before {
+    content: '';
+    position: absolute;
+    left: 0;
+    top: 0;
+    bottom: 0;
+    width: 3px;
+    background: var(--db-sidebar-active);
+    border-radius: 0 4px 4px 0;
+}
+
+.db-nav__icon {
+    font-size: 1rem;
+    line-height: 1;
+    flex-shrink: 0;
 }
 
 .db-sidebar__profile {
@@ -234,11 +409,15 @@
 /* Cards */
 .db-card {
     background: var(--db-card-bg);
-    border: 1px solid var(--db-border);
-    border-radius: var(--db-radius);
-    padding: 1.5rem;
-    box-shadow: var(--db-shadow);
-    transition: box-shadow 0.2s;
+    border: 1px solid #e2e8f0;
+    border-radius: 14px;
+    padding: 1.6rem;
+    box-shadow: 0 4px 20px -2px rgba(15, 23, 42, 0.05), 0 2px 6px -1px rgba(15, 23, 42, 0.03);
+    transition: all 0.2s cubic-bezier(0.4, 0, 0.2, 1);
+}
+
+.db-card:hover {
+    box-shadow: 0 10px 30px -4px rgba(15, 23, 42, 0.08), 0 4px 10px -2px rgba(15, 23, 42, 0.04);
 }
 
 .db-card:hover {
@@ -293,7 +472,7 @@
 .db-stat.rose::before { background: linear-gradient(90deg, #f43f5e, #fb7185); }
 
 .db-stat__label {
-    font-size: 0.8rem;
+    font-size: 0.78rem;
     font-weight: 600;
     text-transform: uppercase;
     letter-spacing: 0.05em;
@@ -301,11 +480,89 @@
 }
 
 .db-stat__value {
-    font-size: 2rem;
+    font-size: 1.85rem;
     font-weight: 800;
     color: var(--db-text);
-    margin: 0.3rem 0 0;
+    margin: 0.35rem 0 0;
     line-height: 1;
+}
+
+.db-stat__content {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 0.75rem;
+}
+
+.db-stat__icon {
+    width: 44px;
+    height: 44px;
+    border-radius: 12px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 1.3rem;
+    flex-shrink: 0;
+}
+
+.db-stat.blue .db-stat__icon { background: #eff6ff; color: #2563eb; }
+.db-stat.green .db-stat__icon { background: #ecfdf5; color: #10b981; }
+.db-stat.amber .db-stat__icon { background: #fffbeb; color: #f59e0b; }
+.db-stat.purple .db-stat__icon { background: #f5f3ff; color: #8b5cf6; }
+.db-stat.rose .db-stat__icon { background: #fff1f2; color: #f43f5e; }
+
+/* Alternate stat card grid */
+.db-stat-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+    gap: 1rem;
+    margin-bottom: 1.5rem;
+}
+
+.db-stat-card {
+    background: var(--db-card-bg);
+    border: 1px solid var(--db-border);
+    border-radius: var(--db-radius);
+    padding: 1.15rem 1.25rem;
+    box-shadow: var(--db-shadow);
+    display: flex;
+    align-items: center;
+    gap: 1rem;
+    position: relative;
+    overflow: hidden;
+}
+
+.db-stat-card__icon {
+    width: 44px;
+    height: 44px;
+    border-radius: 12px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 1.25rem;
+    background: #f1f5f9;
+    flex-shrink: 0;
+}
+
+.db-stat-card__info {
+    display: flex;
+    flex-direction: column;
+}
+
+.db-stat-card__value {
+    font-size: 1.6rem;
+    font-weight: 800;
+    color: var(--db-text);
+    line-height: 1.1;
+}
+
+.db-stat-card__label {
+    font-size: 0.78rem;
+    font-weight: 600;
+    text-transform: uppercase;
+    letter-spacing: 0.04em;
+    color: var(--db-text-secondary);
+    margin-top: 0.2rem;
 }
 
 /* Tables */
@@ -321,14 +578,20 @@
 
 .db-table th {
     text-align: left;
-    padding: 0.7rem 1rem;
+    padding: 0.85rem 1.15rem;
     background: #f8fafc;
-    color: var(--db-text-secondary);
-    font-weight: 600;
-    font-size: 0.8rem;
+    color: #475569;
+    font-weight: 700;
+    font-size: 0.74rem;
     text-transform: uppercase;
-    letter-spacing: 0.04em;
-    border-bottom: 2px solid var(--db-border);
+    letter-spacing: 0.06em;
+    border-bottom: 1.5px solid #e2e8f0;
+}
+
+.db-table td {
+    padding: 0.9rem 1.15rem;
+    border-bottom: 1px solid #f1f5f9;
+    vertical-align: middle;
 }
 
 .db-table td {
@@ -366,8 +629,24 @@
 }
 
 .db-badge.scheduled { background: #dbeafe; color: #1e40af; }
+.db-badge.confirmed { background: #e0f2fe; color: #0369a1; }
 .db-badge.completed { background: #d1fae5; color: #065f46; }
 .db-badge.cancelled { background: #fee2e2; color: #991b1b; }
+.db-badge.pending { background: #fef3c7; color: #92400e; }
+.db-badge.expired {
+    background: #fee2e2;
+    color: #991b1b;
+    animation: pulse-warning 2s infinite;
+}
+.db-badge.warning {
+    background: #fef3c7;
+    color: #92400e;
+}
+
+@keyframes pulse-warning {
+    0%, 100% { opacity: 1; }
+    50% { opacity: 0.7; }
+}
 
 /* Buttons */
 .db-btn {

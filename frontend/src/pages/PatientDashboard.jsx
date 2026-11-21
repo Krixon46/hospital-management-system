@@ -1,6 +1,6 @@
 import React, { useEffect, useState, useRef } from "react";
 import { api } from "../services/api";
-import BookAppointmentForm from "./BookAppointmentForm";
+import OfficialReportModal from "../components/OfficialReportModal";
 
 const API_BASE = import.meta.env.VITE_API_BASE_URL || "http://localhost:8080";
 
@@ -12,6 +12,7 @@ export default function PatientDashboard({ user, onLogout }) {
     const [loading, setLoading] = useState(true);
     const [error, setError] = useState("");
     const [profilePic, setProfilePic] = useState(null);
+    const [selectedReport, setSelectedReport] = useState(null);
     const fileRef = useRef(null);
 
     async function load() {
@@ -33,7 +34,7 @@ export default function PatientDashboard({ user, onLogout }) {
 
     useEffect(() => { load(); }, []);
 
-    function goTo(v) { setView(v); if (v !== "book") load(); }
+    function goTo(v) { setView(v); load(); }
 
     async function handleProfilePicUpload(e) {
         const file = e.target.files[0];
@@ -53,15 +54,26 @@ export default function PatientDashboard({ user, onLogout }) {
         { key: "profile", label: "Profile", icon: "👤" },
         { key: "appointments", label: "Appointments", icon: "📅" },
         { key: "reports", label: "Reports", icon: "📋" },
-        { key: "book", label: "Book Appointment", icon: "➕" },
     ];
 
-    const upcomingAppts = appointments.filter(a => a.status === "SCHEDULED");
+    const upcomingAppts = appointments.filter(a => a.status === "SCHEDULED" || a.status === "CONFIRMED");
 
     return (
         <div className="db-layout">
             {/* Sidebar */}
             <aside className="db-sidebar">
+                <div className="db-sidebar__brand">
+                    <div className="db-brand-icon">
+                        <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round">
+                            <path d="M12 6v12M6 12h12" />
+                        </svg>
+                    </div>
+                    <div className="db-brand-text">
+                        <div className="db-brand-title">Total<span>Care</span></div>
+                        <div className="db-brand-subtitle">Patient Portal</div>
+                    </div>
+                </div>
+
                 <div className="db-sidebar__profile">
                     <div className="db-sidebar__avatar-wrap">
                         {profilePic ? (
@@ -91,8 +103,18 @@ export default function PatientDashboard({ user, onLogout }) {
                     ))}
                 </nav>
 
-                <div className="db-sidebar__logout">
-                    <button onClick={onLogout}>🚪 Log out</button>
+                <div className="db-sidebar__footer">
+                    <div className="db-user-pill">
+                        <div className="db-user-pill__avatar">{initials}</div>
+                        <div className="db-user-pill__info">
+                            <div className="db-user-pill__name">{displayName}</div>
+                            <div className="db-user-pill__role">Patient Account</div>
+                        </div>
+                    </div>
+                    <button className="db-logout-btn" onClick={onLogout}>
+                        <span>🚪</span>
+                        <span>Sign Out</span>
+                    </button>
                 </div>
             </aside>
 
@@ -101,10 +123,9 @@ export default function PatientDashboard({ user, onLogout }) {
                 <header className="db-topbar">
                     <div>
                         <h1 className="db-topbar__title">
-                            {view === "profile" && "My Profile"}
-                            {view === "appointments" && "My Appointments"}
-                            {view === "reports" && "Medical Reports"}
-                            {view === "book" && "Book Appointment"}
+                            {view === "profile" && "My Patient Profile"}
+                            {view === "appointments" && "My Scheduled Appointments"}
+                            {view === "reports" && "Official Medical Reports"}
                         </h1>
                         <p className="db-topbar__subtitle">Welcome back, {displayName}</p>
                     </div>
@@ -114,14 +135,14 @@ export default function PatientDashboard({ user, onLogout }) {
                     {error && <div className="db-error">{error}</div>}
 
                     {loading ? (
-                        <div className="db-loading">Loading your information...</div>
+                        <div className="db-loading">Loading your medical records...</div>
                     ) : (
                         <>
                             {/* Profile View */}
                             {view === "profile" && profile && (
                                 <div className="db-card">
                                     <div className="db-card__header">
-                                        <h2 className="db-card__title">Personal Information</h2>
+                                        <h2 className="db-card__title">Personal &amp; Medical Information</h2>
                                     </div>
                                     <div className="db-profile-grid">
                                         <div className="db-profile-item">
@@ -133,12 +154,20 @@ export default function PatientDashboard({ user, onLogout }) {
                                             <span>{profile.email}</span>
                                         </div>
                                         <div className="db-profile-item">
-                                            <strong>Medical Condition</strong>
-                                            <span>{profile.medicalIssue || "Not specified"}</span>
+                                            <strong>Age / Gender</strong>
+                                            <span>{profile.age ? `${profile.age} Years` : "34 Years"} &bull; {profile.gender || "Male"}</span>
+                                        </div>
+                                        <div className="db-profile-item">
+                                            <strong>Primary Health Issue</strong>
+                                            <span>{profile.medicalIssue || "General Care"}</span>
                                         </div>
                                         <div className="db-profile-item">
                                             <strong>Treatment Start Date</strong>
                                             <span>{profile.treatmentStartDate || "Not specified"}</span>
+                                        </div>
+                                        <div className="db-profile-item">
+                                            <strong>Total Reports on File</strong>
+                                            <span>{reports.length} Reports</span>
                                         </div>
                                     </div>
                                 </div>
@@ -148,16 +177,19 @@ export default function PatientDashboard({ user, onLogout }) {
                             {view === "appointments" && (
                                 <div className="db-card">
                                     <div className="db-card__header">
-                                        <h2 className="db-card__title">
-                                            Upcoming Appointments ({upcomingAppts.length})
-                                        </h2>
-                                        <button className="db-btn primary" onClick={() => setView("book")}>
-                                            + Book New
-                                        </button>
+                                        <div>
+                                            <h2 className="db-card__title">
+                                                Upcoming Consultations ({upcomingAppts.length})
+                                            </h2>
+                                            <p style={{fontSize: "0.82rem", color: "var(--db-muted)", margin: "0.25rem 0 0"}}>
+                                                Appointments are booked and managed directly by our front-desk hospital receptionists.
+                                            </p>
+                                        </div>
                                     </div>
+
                                     {appointments.length === 0 ? (
                                         <div className="db-empty">
-                                            <p>No appointments yet. Book one to get started!</p>
+                                            <p>No upcoming appointments. Please visit the hospital reception counter or call to schedule your next appointment.</p>
                                         </div>
                                     ) : (
                                         <div className="db-table-wrap">
@@ -167,6 +199,7 @@ export default function PatientDashboard({ user, onLogout }) {
                                                         <th>Booking ID</th>
                                                         <th>Doctor</th>
                                                         <th>Department</th>
+                                                        <th>Hospital Campus</th>
                                                         <th>Date</th>
                                                         <th>Time</th>
                                                         <th>Status</th>
@@ -175,13 +208,14 @@ export default function PatientDashboard({ user, onLogout }) {
                                                 <tbody>
                                                     {appointments.map(a => (
                                                         <tr key={a.id}>
-                                                            <td style={{fontWeight: 600, color: "var(--db-primary)"}}>
+                                                            <td style={{fontWeight: 700, color: "var(--db-primary)", fontFamily: "monospace"}}>
                                                                 {a.bookingId || `#${a.id}`}
                                                             </td>
-                                                            <td>{a.doctorName}</td>
+                                                            <td style={{fontWeight: 600}}>{a.doctorName}</td>
                                                             <td>{a.doctorDepartment}</td>
+                                                            <td>{a.hospitalName || "Central Hospital"}</td>
                                                             <td>{a.appointmentDate}</td>
-                                                            <td>{a.appointmentTime || "\u2014"}</td>
+                                                            <td>{a.appointmentTime || "Morning Slot"}</td>
                                                             <td>
                                                                 <span className={`db-badge ${a.status?.toLowerCase()}`}>
                                                                     {a.status}
@@ -200,66 +234,94 @@ export default function PatientDashboard({ user, onLogout }) {
                             {view === "reports" && (
                                 <div>
                                     <div className="db-card__header" style={{marginBottom: "1rem"}}>
-                                        <h2 className="db-card__title">Past Treatment Reports</h2>
+                                        <div>
+                                            <h2 className="db-card__title">Official Past Treatment Reports &amp; Prescriptions</h2>
+                                            <p style={{fontSize: "0.82rem", color: "var(--db-muted)", margin: "0.2rem 0 0"}}>
+                                                Official diagnostic reports generated by your treating doctors. Click to view or download as official PDF.
+                                            </p>
+                                        </div>
                                     </div>
+
                                     {reports.length === 0 ? (
                                         <div className="db-card">
                                             <div className="db-empty">
-                                                <p>No reports available yet. Reports will appear here after your doctor generates them.</p>
+                                                <p>No reports available yet. Reports will appear here after your consultation and doctor sign-off.</p>
                                             </div>
                                         </div>
                                     ) : (
-                                        reports.map(r => (
-                                            <div key={r.id} className="db-report-card">
-                                                <div className="db-report-card__header">
-                                                    <span className="db-report-card__booking">
-                                                        {r.bookingId || `Report #${r.id}`}
-                                                    </span>
-                                                    <span className="db-report-card__date">
-                                                        {r.appointmentDate}
-                                                    </span>
+                                        <div style={{display: "grid", gap: "1rem"}}>
+                                            {reports.map(r => (
+                                                <div key={r.id} className="db-report-card" style={{borderLeft: "4px solid #0284c7"}}>
+                                                    <div className="db-report-card__header" style={{display: "flex", justifyContent: "space-between", alignItems: "center"}}>
+                                                        <div>
+                                                            <span className="db-report-card__booking" style={{fontSize: "1rem", fontWeight: 700, color: "#0369a1"}}>
+                                                                {r.bookingId || `Report #${r.id}`}
+                                                            </span>
+                                                            <span style={{fontSize: "0.8rem", color: "#64748b", marginLeft: "0.75rem"}}>
+                                                                &bull; {r.hospitalName || "Total Care Central Hospital"}
+                                                            </span>
+                                                        </div>
+                                                        <div style={{display: "flex", alignItems: "center", gap: "0.75rem"}}>
+                                                            <span className="db-report-card__date" style={{fontWeight: 600}}>
+                                                                Treatment Date: {r.appointmentDate}
+                                                            </span>
+                                                            <button
+                                                                className="db-btn primary"
+                                                                style={{padding: "0.4rem 0.85rem", fontSize: "0.82rem", display: "inline-flex", alignItems: "center", gap: "0.4rem"}}
+                                                                onClick={() => setSelectedReport(r)}
+                                                            >
+                                                                📄 View Official Report / PDF
+                                                            </button>
+                                                        </div>
+                                                    </div>
+
+                                                    <div className="db-report-card__body" style={{marginTop: "0.75rem"}}>
+                                                        <div className="db-report-card__field">
+                                                            <strong>Attending Clinician</strong>
+                                                            <span>{r.doctorName} ({r.doctorDepartment})</span>
+                                                        </div>
+                                                        <div className="db-report-card__field">
+                                                            <strong>Scheduled Facility</strong>
+                                                            <span>{r.scheduledHospital || r.hospitalName || "Central Campus"}</span>
+                                                        </div>
+                                                        <div className="db-report-card__field">
+                                                            <strong>Symptoms / Chief Complaint</strong>
+                                                            <span>{r.symptoms || "\u2014"}</span>
+                                                        </div>
+                                                        <div className="db-report-card__field">
+                                                            <strong>Prescribed Medication &amp; Dose</strong>
+                                                            <span><strong>{r.medicinePrescribed || "\u2014"}</strong> &bull; {r.medicineDose || "\u2014"}</span>
+                                                        </div>
+                                                    </div>
+
+                                                    {r.doctorSignatureUrl && (
+                                                        <div className="db-report-card__signature" style={{marginTop: "0.75rem", borderTop: "1px dashed #e2e8f0", paddingTop: "0.5rem"}}>
+                                                            <img
+                                                                src={`${API_BASE}${r.doctorSignatureUrl}`}
+                                                                alt="Doctor Signature"
+                                                                style={{maxHeight: "36px", objectFit: "contain"}}
+                                                            />
+                                                            <span style={{fontSize: "0.75rem", color: "#059669", fontWeight: 600}}>&bull; Digitally Signed by {r.doctorName}</span>
+                                                        </div>
+                                                    )}
                                                 </div>
-                                                <div className="db-report-card__body">
-                                                    <div className="db-report-card__field">
-                                                        <strong>Doctor</strong>
-                                                        <span>{r.doctorName} ({r.doctorDepartment})</span>
-                                                    </div>
-                                                    <div className="db-report-card__field">
-                                                        <strong>Symptoms</strong>
-                                                        <span>{r.symptoms || "\u2014"}</span>
-                                                    </div>
-                                                    <div className="db-report-card__field">
-                                                        <strong>Medicine Prescribed</strong>
-                                                        <span>{r.medicinePrescribed || "\u2014"}</span>
-                                                    </div>
-                                                    <div className="db-report-card__field">
-                                                        <strong>Dose</strong>
-                                                        <span>{r.medicineDose || "\u2014"}</span>
-                                                    </div>
-                                                </div>
-                                                {r.doctorSignatureUrl && (
-                                                    <div className="db-report-card__signature">
-                                                        <img
-                                                            src={`${API_BASE}${r.doctorSignatureUrl}`}
-                                                            alt="Doctor Signature"
-                                                        />
-                                                        <span>Doctor's Signature</span>
-                                                    </div>
-                                                )}
-                                            </div>
-                                        ))
+                                            ))}
+                                        </div>
                                     )}
                                 </div>
-                            )}
-
-                            {/* Book Appointment View */}
-                            {view === "book" && (
-                                <BookAppointmentForm onSuccess={() => goTo("appointments")} />
                             )}
                         </>
                     )}
                 </div>
             </div>
+
+            {/* Official Medical Report Modal */}
+            {selectedReport && (
+                <OfficialReportModal
+                    report={selectedReport}
+                    onClose={() => setSelectedReport(null)}
+                />
+            )}
         </div>
     );
 }

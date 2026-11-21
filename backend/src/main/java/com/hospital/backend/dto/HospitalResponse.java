@@ -10,6 +10,7 @@ public class HospitalResponse {
     private String departments;
     private String servicesOffered;
     private boolean is24Hours;
+    private String officialStampUrl;
 
     public HospitalResponse() {
     }
@@ -17,6 +18,12 @@ public class HospitalResponse {
     public HospitalResponse(Long id, String name, String address, String city,
                             String phone, String departments,
                             String servicesOffered, boolean is24Hours) {
+        this(id, name, address, city, phone, departments, servicesOffered, is24Hours, null);
+    }
+
+    public HospitalResponse(Long id, String name, String address, String city,
+                            String phone, String departments,
+                            String servicesOffered, boolean is24Hours, String officialStampUrl) {
         this.id = id;
         this.name = name;
         this.address = address;
@@ -25,6 +32,7 @@ public class HospitalResponse {
         this.departments = departments;
         this.servicesOffered = servicesOffered;
         this.is24Hours = is24Hours;
+        this.officialStampUrl = officialStampUrl;
     }
 
     public Long getId() {
@@ -89,5 +97,13 @@ public class HospitalResponse {
 
     public void setIs24Hours(boolean is24Hours) {
         this.is24Hours = is24Hours;
+    }
+
+    public String getOfficialStampUrl() {
+        return officialStampUrl;
+    }
+
+    public void setOfficialStampUrl(String officialStampUrl) {
+        this.officialStampUrl = officialStampUrl;
     }
 }

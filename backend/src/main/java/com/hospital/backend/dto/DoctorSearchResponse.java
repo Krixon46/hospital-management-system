@@ -7,6 +7,10 @@ public class DoctorSearchResponse {
     private String department;
     private String degree;
     private int yearsOfExperience;
+    private Long hospitalId;
+    private String hospitalName;
+    private String hospitalCity;
+    private String profilePicUrl;
 
     public DoctorSearchResponse() {
     }
@@ -18,6 +22,21 @@ public class DoctorSearchResponse {
         this.department = department;
         this.degree = degree;
         this.yearsOfExperience = yearsOfExperience;
+    }
+
+    public DoctorSearchResponse(Long id, String name, String department,
+                                String degree, int yearsOfExperience,
+                                Long hospitalId, String hospitalName,
+                                String hospitalCity, String profilePicUrl) {
+        this.id = id;
+        this.name = name;
+        this.department = department;
+        this.degree = degree;
+        this.yearsOfExperience = yearsOfExperience;
+        this.hospitalId = hospitalId;
+        this.hospitalName = hospitalName;
+        this.hospitalCity = hospitalCity;
+        this.profilePicUrl = profilePicUrl;
     }
 
     public Long getId() {
@@ -58,5 +77,37 @@ public class DoctorSearchResponse {
 
     public void setYearsOfExperience(int yearsOfExperience) {
         this.yearsOfExperience = yearsOfExperience;
+    }
+
+    public Long getHospitalId() {
+        return hospitalId;
+    }
+
+    public void setHospitalId(Long hospitalId) {
+        this.hospitalId = hospitalId;
+    }
+
+    public String getHospitalName() {
+        return hospitalName;
+    }
+
+    public void setHospitalName(String hospitalName) {
+        this.hospitalName = hospitalName;
+    }
+
+    public String getHospitalCity() {
+        return hospitalCity;
+    }
+
+    public void setHospitalCity(String hospitalCity) {
+        this.hospitalCity = hospitalCity;
+    }
+
+    public String getProfilePicUrl() {
+        return profilePicUrl;
+    }
+
+    public void setProfilePicUrl(String profilePicUrl) {
+        this.profilePicUrl = profilePicUrl;
     }
 }

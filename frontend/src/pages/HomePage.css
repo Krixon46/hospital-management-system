@@ -1,4 +1,4 @@
-:root { --hms-ink: #1f4647; --hms-ink-deep: #173a3d; --hms-coral: #e87f70; --hms-mint: #c8ebe4; --hms-paper: #fbf8f2; --hms-muted: #6d7f7f; --hms-line: rgba(31,70,71,.14); }
+:root { --hms-ink: #0f172a; --hms-ink-deep: #091e36; --hms-coral: #0284c7; --hms-mint: #e0f2fe; --hms-paper: #f8fafc; --hms-muted: #64748b; --hms-line: rgba(15, 23, 42, 0.1); }
     .hms-home { min-height: 100svh; width: 100vw; position: relative; left: 50%; transform: translateX(-50%); overflow: hidden; background: var(--hms-paper); color: var(--hms-ink); text-align: left; font-family: "Avenir Next", "Segoe UI", sans-serif; line-height: 1.45; }
     .hms-home *, .hms-home *::before, .hms-home *::after { box-sizing: border-box; }
     .hms-container { width: min(1180px, calc(100% - 48px)); margin: 0 auto; }
@@ -43,13 +43,13 @@
     .hms-hero-copy > p { max-width: 470px; color: rgba(253,250,245,.69); font-size: 16px; line-height: 1.8; }
     .hms-meta { display: flex; flex-wrap: wrap; gap: 24px; margin-top: 36px; color: rgba(253,250,245,.72); font-size: 12px; }
     .hms-meta span { display: inline-flex; align-items: center; gap: 8px; }
-    .hms-search-panel { padding: 20px; border-radius: 20px; color: var(--hms-ink); background: var(--hms-paper); box-shadow: 0 26px 50px rgba(13,38,39,.2); }
-    .hms-search-tabs { display: grid; grid-template-columns: 1fr 1fr; gap: 4px; padding: 4px; border-radius: 12px; background: #ebe8e2; }
+    .hms-search-panel { padding: 20px; border-radius: 20px; color: var(--hms-ink); background: #ffffff; border: 1px solid #e2e8f0; box-shadow: 0 20px 45px -10px rgba(15, 23, 42, 0.15); }
+    .hms-search-tabs { display: grid; grid-template-columns: 1fr 1fr; gap: 4px; padding: 4px; border-radius: 12px; background: #f1f5f9; border: 1px solid #e2e8f0; }
     .hms-search-tabs button { padding: 12px; border-radius: 9px; color: var(--hms-muted); background: transparent; font-size: 12px; font-weight: 800; }
     .hms-search-tabs button.active { color: #fff; background: var(--hms-ink); }
     .hms-search-panel label { display: block; margin: 20px 0 8px; color: var(--hms-muted); font-size: 10px; font-weight: 800; letter-spacing: .08em; text-transform: uppercase; }
     .hms-search-row { display: grid; grid-template-columns: 1fr auto; gap: 9px; }
-    .hms-input-wrap { display: flex; align-items: center; gap: 10px; min-width: 0; padding: 0 14px; border: 1px solid var(--hms-line); border-radius: 13px; background: #fffdfa; color: var(--hms-muted); }
+    .hms-input-wrap { display: flex; align-items: center; gap: 10px; min-width: 0; padding: 0 14px; border: 1px solid var(--hms-line); border-radius: 13px; background: #f8fafc; border: 1.5px solid #cbd5e1; color: var(--hms-muted); }
     .hms-input-wrap input { width: 100%; min-width: 0; padding: 14px 0; border: 0; outline: 0; color: var(--hms-ink); background: transparent; font-size: 13px; }
     .hms-search-button { display: inline-flex; align-items: center; gap: 9px; padding: 0 18px; border-radius: 13px; color: #fff; background: var(--hms-coral); font-size: 12px; font-weight: 800; }
     .hms-search-button:disabled { opacity: .6; cursor: wait; }
@@ -222,7 +222,7 @@
         padding: 11px 14px;
         border: 1px solid var(--hms-line);
         border-radius: 10px;
-        background: #fffdfa;
+        background: #f8fafc; border: 1.5px solid #cbd5e1;
         color: var(--hms-ink);
         font-size: 14px;
         font-family: inherit;
@@ -322,4 +322,173 @@
         color: #fff;
         font-size: 13px;
         font-weight: 700;
+    }
+
+    /* Doctors Directory Section */
+    .hms-doctors-directory-section {
+        padding: 70px 0;
+        border-top: 1px solid var(--hms-line);
+    }
+    .hms-dir-header {
+        margin-bottom: 28px;
+    }
+    .hms-dir-header h2 {
+        font-family: Georgia, serif;
+        font-size: clamp(30px, 4vw, 42px);
+        margin: 8px 0;
+        color: var(--hms-ink);
+    }
+    .hms-dir-header p {
+        color: var(--hms-muted);
+        font-size: 15px;
+        max-width: 600px;
+    }
+
+    /* Filter Controls Bar */
+    .hms-dir-filters {
+        display: flex;
+        flex-wrap: wrap;
+        gap: 12px;
+        margin-bottom: 30px;
+        padding: 16px 20px;
+        background: #ffffff;
+        border: 1px solid var(--hms-line);
+        border-radius: 16px;
+        box-shadow: 0 4px 16px rgba(13, 38, 39, 0.04);
+        align-items: center;
+    }
+    .hms-dir-search-wrap {
+        flex: 1 1 240px;
+        position: relative;
+        display: flex;
+        align-items: center;
+    }
+    .hms-dir-search-wrap input {
+        width: 100%;
+        padding: 10px 14px 10px 36px;
+        border: 1px solid rgba(31, 70, 71, 0.2);
+        border-radius: 10px;
+        font-size: 13px;
+        background: var(--hms-paper);
+        color: var(--hms-ink);
+    }
+    .hms-dir-search-icon {
+        position: absolute;
+        left: 12px;
+        color: var(--hms-muted);
+        pointer-events: none;
+    }
+    .hms-dir-select {
+        flex: 1 1 180px;
+        padding: 10px 14px;
+        border: 1px solid rgba(31, 70, 71, 0.2);
+        border-radius: 10px;
+        font-size: 13px;
+        background: var(--hms-paper);
+        color: var(--hms-ink);
+        font-weight: 600;
+        cursor: pointer;
+    }
+    .hms-dir-count-badge {
+        font-size: 12px;
+        font-weight: 700;
+        color: var(--hms-muted);
+        padding: 0 8px;
+    }
+
+    /* Doctors Card Grid */
+    .hms-dir-grid {
+        display: grid;
+        grid-template-columns: repeat(auto-fill, minmax(290px, 1fr));
+        gap: 22px;
+    }
+    .hms-doc-card {
+        background: #ffffff;
+        border: 1px solid var(--hms-line);
+        border-radius: 18px;
+        padding: 24px;
+        display: flex;
+        flex-direction: column;
+        align-items: center;
+        text-align: center;
+        position: relative;
+        transition: transform 0.2s ease, box-shadow 0.2s ease;
+    }
+    .hms-doc-card:hover {
+        transform: translateY(-3px);
+        box-shadow: 0 12px 28px rgba(13, 38, 39, 0.08);
+        border-color: rgba(2, 132, 199, 0.4);
+    }
+
+    /* WhatsApp Default Profile Pic & Avatar */
+    .hms-doc-avatar-wrap {
+        width: 84px;
+        height: 84px;
+        margin-bottom: 16px;
+        position: relative;
+    }
+    .hms-doc-avatar-img {
+        width: 84px;
+        height: 84px;
+        border-radius: 50%;
+        object-fit: cover;
+        border: 3px solid #e0f2fe;
+    }
+    .hms-whatsapp-avatar {
+        width: 84px;
+        height: 84px;
+        border-radius: 50%;
+        background: #dfe5e7;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        border: 2px solid #cfd8dc;
+        box-shadow: inset 0 2px 4px rgba(0,0,0,0.05);
+    }
+    .hms-whatsapp-avatar svg {
+        width: 52px;
+        height: 52px;
+        fill: #94a3b8;
+    }
+
+    .hms-doc-name {
+        font-size: 18px;
+        font-weight: 700;
+        color: var(--hms-ink);
+        margin: 0 0 4px;
+    }
+    .hms-doc-dept-badge {
+        display: inline-block;
+        padding: 3px 10px;
+        border-radius: 999px;
+        background: #e0f2fe;
+        color: #0369a1;
+        font-size: 11px;
+        font-weight: 700;
+        margin-bottom: 10px;
+    }
+    .hms-doc-details {
+        font-size: 13px;
+        color: var(--hms-muted);
+        margin-bottom: 12px;
+    }
+    .hms-doc-campus-tag {
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        gap: 6px;
+        padding: 8px 12px;
+        background: #f8fafc;
+        border: 1px solid #e2e8f0;
+        border-radius: 10px;
+        font-size: 12px;
+        font-weight: 600;
+        color: var(--hms-ink);
+        width: 100%;
+        margin-top: auto;
+    }
+    .hms-doc-book-hint {
+        font-size: 11px;
+        color: var(--hms-muted);
+        margin-top: 10px;
     }

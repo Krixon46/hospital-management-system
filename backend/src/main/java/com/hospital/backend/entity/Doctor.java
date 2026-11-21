@@ -16,6 +16,9 @@ public class Doctor {
 
     private String signatureUrl;
 
+    @ManyToOne
+    private Hospital hospital;
+
     @OneToOne
     private User user;
 
@@ -60,6 +63,14 @@ public class Doctor {
 
     public void setSignatureUrl(String signatureUrl) {
         this.signatureUrl = signatureUrl;
+    }
+
+    public Hospital getHospital() {
+        return hospital;
+    }
+
+    public void setHospital(Hospital hospital) {
+        this.hospital = hospital;
     }
 
     public User getUser() {

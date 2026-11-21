@@ -13,12 +13,22 @@ const roles = [
     {
         value: "PATIENT",
         label: "Patient",
-        description: "Access your medical information",
+        description: "Access your medical records and past treatment reports",
+    },
+    {
+        value: "RECEPTIONIST",
+        label: "Receptionist",
+        description: "Front-desk booking and appointment scheduling",
+    },
+    {
+        value: "INVENTORY_MANAGER",
+        label: "Inventory Manager",
+        description: "Manage medicines inventory and stock status",
     },
     {
         value: "ADMIN",
         label: "Admin",
-        description: "Manage doctors and patients",
+        description: "Manage doctors, inventory managers, and hospital facilities",
     },
 ];
 
@@ -95,6 +105,16 @@ export default function LoginPage({ onLoginSuccess, onBackToHome }) {
              *   }
              * }
              */
+
+            // Role-mismatch guard
+            const returnedRole = data.role || data.selectedRole;
+            if (returnedRole && returnedRole.toUpperCase() !== role.toUpperCase()) {
+                const readableRole = returnedRole.replace(/_/g, ' ').toLowerCase().replace(/\b\w/g, (c) => c.toUpperCase());
+                setError(
+                    `Your credentials are correct, but your account is registered as "${readableRole}". Please select the correct role and try again.`
+                );
+                return;
+            }
 
             const loginData = {
                 ...data,
@@ -213,15 +233,9 @@ export default function LoginPage({ onLoginSuccess, onBackToHome }) {
                                 }`}
                                 onClick={() => handleRoleChange(item.value)}
                             >
-                <span className="hms-login__role-icon">
-                  {item.value === "DOCTOR" && "🩺"}
-                    {item.value === "PATIENT" && "👤"}
-                    {item.value === "ADMIN" && "⚙"}
-                </span>
-
                                 <span className="hms-login__role-label">
-                  {item.label}
-                </span>
+                                    {item.label}
+                                </span>
                             </button>
                         ))}
                     </div>

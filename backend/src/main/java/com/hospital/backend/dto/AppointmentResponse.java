@@ -1,5 +1,7 @@
 package com.hospital.backend.dto;
 
+import com.fasterxml.jackson.annotation.JsonFormat;
+
 import java.time.LocalDate;
 import java.time.LocalTime;
 
@@ -14,10 +16,13 @@ public class AppointmentResponse {
     private Long doctorId;
     private String hospitalName;
     private LocalDate appointmentDate;
+    @JsonFormat(pattern = "HH:mm")
     private LocalTime appointmentTime;
     private String type;
     private String status;
     private String notes;
+    private Long patientId;
+    private String ambulanceNumber;
 
     public AppointmentResponse() {
     }
@@ -145,5 +150,21 @@ public class AppointmentResponse {
 
     public void setNotes(String notes) {
         this.notes = notes;
+    }
+
+    public Long getPatientId() {
+        return patientId;
+    }
+
+    public void setPatientId(Long patientId) {
+        this.patientId = patientId;
+    }
+
+    public String getAmbulanceNumber() {
+        return ambulanceNumber;
+    }
+
+    public void setAmbulanceNumber(String ambulanceNumber) {
+        this.ambulanceNumber = ambulanceNumber;
     }
 }

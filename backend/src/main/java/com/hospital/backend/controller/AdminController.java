@@ -4,16 +4,14 @@ import com.hospital.backend.dto.*;
 import com.hospital.backend.service.AppointmentService;
 import com.hospital.backend.service.DoctorService;
 import com.hospital.backend.service.HospitalService;
-import com.hospital.backend.service.PatientService;
+import com.hospital.backend.service.InventoryManagerService;
 import jakarta.validation.Valid;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
-import org.springframework.web.bind.annotation.GetMapping;
-import org.springframework.web.bind.annotation.PostMapping;
-import org.springframework.web.bind.annotation.RequestBody;
-import org.springframework.web.bind.annotation.RequestMapping;
-import org.springframework.web.bind.annotation.RestController;
+import org.springframework.web.bind.annotation.*;
+import org.springframework.web.multipart.MultipartFile;
 
+import java.io.IOException;
 import java.util.List;
 import java.util.Map;
 
@@ -22,25 +20,29 @@ import java.util.Map;
 public class AdminController {
 
     private final DoctorService doctorService;
-    private final PatientService patientService;
     private final HospitalService hospitalService;
     private final AppointmentService appointmentService;
+    private final InventoryManagerService inventoryManagerService;
+    private final com.hospital.backend.service.ReceptionistService receptionistService;
 
     public AdminController(DoctorService doctorService,
-                           PatientService patientService,
                            HospitalService hospitalService,
-                           AppointmentService appointmentService) {
+                           AppointmentService appointmentService,
+                           InventoryManagerService inventoryManagerService,
+                           com.hospital.backend.service.ReceptionistService receptionistService) {
         this.doctorService = doctorService;
-        this.patientService = patientService;
         this.hospitalService = hospitalService;
         this.appointmentService = appointmentService;
+        this.inventoryManagerService = inventoryManagerService;
+        this.receptionistService = receptionistService;
     }
 
     @GetMapping("/stats")
     public ResponseEntity<Map<String, Long>> stats() {
         return ResponseEntity.ok(Map.of(
                 "doctors", doctorService.countDoctors(),
-                "patients", patientService.countPatients(),
+                "receptionists", receptionistService.countReceptionists(),
+                "inventoryManagers", inventoryManagerService.countManagers(),
                 "hospitals", hospitalService.countHospitals(),
                 "appointments", appointmentService.countAppointments()
         ));
@@ -58,16 +60,44 @@ public class AdminController {
         return ResponseEntity.status(HttpStatus.CREATED).body(created);
     }
 
-    @GetMapping("/patients")
-    public ResponseEntity<List<PatientResponse>> listPatients() {
-        return ResponseEntity.ok(patientService.getAllPatients());
+    @GetMapping("/receptionists")
+    public ResponseEntity<List<ReceptionistResponse>> listReceptionists() {
+        return ResponseEntity.ok(receptionistService.getAllReceptionists());
     }
 
-    @PostMapping("/patients")
-    public ResponseEntity<PatientResponse> addPatient(
-            @Valid @RequestBody PatientRequest request) {
-        PatientResponse created = patientService.addPatient(request);
+    @PostMapping("/receptionists")
+    public ResponseEntity<ReceptionistResponse> addReceptionist(
+            @Valid @RequestBody ReceptionistRequest request) {
+        ReceptionistResponse created = receptionistService.addReceptionist(request);
         return ResponseEntity.status(HttpStatus.CREATED).body(created);
+    }
+
+    @PutMapping("/receptionists/{id}")
+    public ResponseEntity<ReceptionistResponse> updateReceptionist(
+            @PathVariable Long id,
+            @Valid @RequestBody ReceptionistRequest request) {
+        ReceptionistResponse updated = receptionistService.updateReceptionist(id, request);
+        return ResponseEntity.ok(updated);
+    }
+
+    @GetMapping("/inventory-managers")
+    public ResponseEntity<List<InventoryManagerResponse>> listInventoryManagers() {
+        return ResponseEntity.ok(inventoryManagerService.getAllManagers());
+    }
+
+    @PostMapping("/inventory-managers")
+    public ResponseEntity<InventoryManagerResponse> addInventoryManager(
+            @Valid @RequestBody InventoryManagerRequest request) {
+        InventoryManagerResponse created = inventoryManagerService.addManager(request);
+        return ResponseEntity.status(HttpStatus.CREATED).body(created);
+    }
+
+    @PutMapping("/inventory-managers/{id}")
+    public ResponseEntity<InventoryManagerResponse> updateInventoryManager(
+            @PathVariable Long id,
+            @Valid @RequestBody InventoryManagerRequest request) {
+        InventoryManagerResponse updated = inventoryManagerService.updateManager(id, request);
+        return ResponseEntity.ok(updated);
     }
 
     @GetMapping("/hospitals")
@@ -80,5 +110,21 @@ public class AdminController {
             @Valid @RequestBody HospitalRequest request) {
         HospitalResponse created = hospitalService.addHospital(request);
         return ResponseEntity.status(HttpStatus.CREATED).body(created);
+    }
+
+    @PutMapping("/hospitals/{id}")
+    public ResponseEntity<HospitalResponse> updateHospital(
+            @PathVariable Long id,
+            @Valid @RequestBody HospitalRequest request) {
+        HospitalResponse updated = hospitalService.updateHospital(id, request);
+        return ResponseEntity.ok(updated);
+    }
+
+    @PostMapping("/hospitals/{id}/stamp")
+    public ResponseEntity<Map<String, String>> uploadStamp(
+            @PathVariable Long id,
+            @RequestParam("file") MultipartFile file) throws IOException {
+        String url = hospitalService.uploadHospitalStamp(id, file);
+        return ResponseEntity.ok(Map.of("url", url));
     }
 }

@@ -10,6 +10,9 @@ public class PatientResponse {
     private String medicalIssue;
     private LocalDate treatmentStartDate;
     private String profilePicUrl;
+    private Integer age;
+    private String gender;
+    private Boolean isEmergency;
 
     public PatientResponse() {
     }
@@ -23,6 +26,19 @@ public class PatientResponse {
         this.medicalIssue = medicalIssue;
         this.treatmentStartDate = treatmentStartDate;
         this.profilePicUrl = profilePicUrl;
+    }
+
+    public PatientResponse(Long id, String name, String email,
+                           String medicalIssue, LocalDate treatmentStartDate,
+                           String profilePicUrl, Integer age, String gender) {
+        this.id = id;
+        this.name = name;
+        this.email = email;
+        this.medicalIssue = medicalIssue;
+        this.treatmentStartDate = treatmentStartDate;
+        this.profilePicUrl = profilePicUrl;
+        this.age = age;
+        this.gender = gender;
     }
 
     public Long getId() {
@@ -71,5 +87,29 @@ public class PatientResponse {
 
     public void setProfilePicUrl(String profilePicUrl) {
         this.profilePicUrl = profilePicUrl;
+    }
+
+    public Integer getAge() {
+        return age;
+    }
+
+    public void setAge(Integer age) {
+        this.age = age;
+    }
+
+    public String getGender() {
+        return gender;
+    }
+
+    public void setGender(String gender) {
+        this.gender = gender;
+    }
+
+    public Boolean getIsEmergency() {
+        return isEmergency;
+    }
+
+    public void setIsEmergency(Boolean isEmergency) {
+        this.isEmergency = isEmergency;
     }
 }

@@ -23,6 +23,8 @@ public class EmergencyRequest {
 
     private String address;
 
+    private String ambulanceNumber;
+
     @Column(nullable = false)
     private String status;
 
@@ -86,6 +88,14 @@ public class EmergencyRequest {
 
     public void setAddress(String address) {
         this.address = address;
+    }
+
+    public String getAmbulanceNumber() {
+        return ambulanceNumber;
+    }
+
+    public void setAmbulanceNumber(String ambulanceNumber) {
+        this.ambulanceNumber = ambulanceNumber;
     }
 
     public String getStatus() {

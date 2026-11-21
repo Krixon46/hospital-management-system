@@ -59,12 +59,10 @@ public class PatientController {
     }
 
     @PostMapping("/appointments")
-    public ResponseEntity<AppointmentResponse> bookAppointment(
+    public ResponseEntity<?> bookAppointment(
             @Valid @RequestBody AppointmentRequest request) {
-        String email = currentUserEmail();
-        AppointmentResponse booked =
-                appointmentService.bookAppointment(request, email);
-        return ResponseEntity.status(HttpStatus.CREATED).body(booked);
+        throw new com.hospital.backend.exception.BadRequestException(
+                "Appointment booking is managed exclusively by Hospital Receptionists. Please contact our reception desk to schedule an appointment.");
     }
 
     @GetMapping("/reports")

@@ -5,12 +5,14 @@ import com.hospital.backend.dto.DoctorResponse;
 import com.hospital.backend.dto.DoctorSearchResponse;
 import com.hospital.backend.dto.DoctorSuggestResponse;
 import com.hospital.backend.entity.Doctor;
+import com.hospital.backend.entity.Hospital;
 import com.hospital.backend.entity.User;
 import com.hospital.backend.enums.Role;
 import com.hospital.backend.exception.BadRequestException;
 import com.hospital.backend.exception.DuplicateEmailException;
 import com.hospital.backend.exception.NotFoundException;
 import com.hospital.backend.repository.DoctorRepository;
+import com.hospital.backend.repository.HospitalRepository;
 import com.hospital.backend.repository.UserRepository;
 import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.stereotype.Service;
@@ -32,13 +34,16 @@ public class DoctorService {
 
     private final DoctorRepository doctorRepository;
     private final UserRepository userRepository;
+    private final HospitalRepository hospitalRepository;
     private final PasswordEncoder passwordEncoder;
 
     public DoctorService(DoctorRepository doctorRepository,
                          UserRepository userRepository,
+                         HospitalRepository hospitalRepository,
                          PasswordEncoder passwordEncoder) {
         this.doctorRepository = doctorRepository;
         this.userRepository = userRepository;
+        this.hospitalRepository = hospitalRepository;
         this.passwordEncoder = passwordEncoder;
     }
 
@@ -63,7 +68,7 @@ public class DoctorService {
     public DoctorResponse addDoctor(DoctorRequest request) {
         if (!ALLOWED_DEPARTMENTS.contains(request.getDepartment())) {
             throw new BadRequestException(
-                    "Department must be one of: Cardiologist, Neurologist");
+                    "Department must be one of: Cardiologist, Neurologist, General Physician, Pediatrician, Gynecologist, Preventive Medicine, Emergency Medicine");
         }
 
         if (userRepository.findByEmail(request.getEmail()).isPresent()) {
@@ -83,8 +88,30 @@ public class DoctorService {
         doctor.setDepartment(request.getDepartment());
         doctor.setDegree(request.getDegree());
         doctor.setYearsOfExperience(request.getYearsOfExperience());
+
+        if (request.getHospitalId() != null) {
+            hospitalRepository.findById(request.getHospitalId()).ifPresent(doctor::setHospital);
+        }
+
         doctor = doctorRepository.save(doctor);
 
+        return toResponse(doctor);
+    }
+
+    @Transactional
+    public DoctorResponse updateDoctorHospital(String email, Long hospitalId) {
+        Doctor doctor = doctorRepository.findByUser_Email(email)
+                .orElseThrow(() -> new NotFoundException("Doctor not found"));
+
+        if (hospitalId != null) {
+            Hospital hospital = hospitalRepository.findById(hospitalId)
+                    .orElseThrow(() -> new NotFoundException("Hospital not found"));
+            doctor.setHospital(hospital);
+        } else {
+            doctor.setHospital(null);
+        }
+
+        doctor = doctorRepository.save(doctor);
         return toResponse(doctor);
     }
 
@@ -132,11 +159,17 @@ public class DoctorService {
         }
 
         return doctors.stream()
-                .map(d -> new DoctorSuggestResponse(d.getId(), d.getUser().getName()))
+                .map(d -> new DoctorSuggestResponse(
+                        d.getId(),
+                        d.getUser().getName(),
+                        d.getDepartment(),
+                        d.getHospital() != null ? d.getHospital().getName() : null
+                ))
                 .toList();
     }
 
     private DoctorResponse toResponse(Doctor doctor) {
+        Hospital h = doctor.getHospital();
         return new DoctorResponse(
                 doctor.getId(),
                 doctor.getUser().getName(),
@@ -145,17 +178,26 @@ public class DoctorService {
                 doctor.getDegree(),
                 doctor.getYearsOfExperience(),
                 doctor.getUser().getProfilePicUrl(),
-                doctor.getSignatureUrl()
+                doctor.getSignatureUrl(),
+                h != null ? h.getId() : null,
+                h != null ? h.getName() : null,
+                h != null ? h.getCity() : null,
+                h != null ? h.getAddress() : null
         );
     }
 
     private DoctorSearchResponse toSearchResponse(Doctor doctor) {
+        Hospital h = doctor.getHospital();
         return new DoctorSearchResponse(
                 doctor.getId(),
                 doctor.getUser().getName(),
                 doctor.getDepartment(),
                 doctor.getDegree(),
-                doctor.getYearsOfExperience()
+                doctor.getYearsOfExperience(),
+                h != null ? h.getId() : null,
+                h != null ? h.getName() : null,
+                h != null ? h.getCity() : null,
+                doctor.getUser().getProfilePicUrl()
         );
     }
 }

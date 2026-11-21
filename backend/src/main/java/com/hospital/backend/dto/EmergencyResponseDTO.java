@@ -5,6 +5,7 @@ public class EmergencyResponseDTO {
     private String message;
     private String estimatedArrival;
     private Long requestId;
+    private String ambulanceNumber;
 
     public EmergencyResponseDTO() {
     }
@@ -15,6 +16,13 @@ public class EmergencyResponseDTO {
         this.requestId = requestId;
     }
 
+    public EmergencyResponseDTO(String message, String estimatedArrival, Long requestId, String ambulanceNumber) {
+        this.message = message;
+        this.estimatedArrival = estimatedArrival;
+        this.requestId = requestId;
+        this.ambulanceNumber = ambulanceNumber;
+    }
+
     public String getMessage() { return message; }
     public void setMessage(String message) { this.message = message; }
 
@@ -23,4 +31,7 @@ public class EmergencyResponseDTO {
 
     public Long getRequestId() { return requestId; }
     public void setRequestId(Long requestId) { this.requestId = requestId; }
+
+    public String getAmbulanceNumber() { return ambulanceNumber; }
+    public void setAmbulanceNumber(String ambulanceNumber) { this.ambulanceNumber = ambulanceNumber; }
 }

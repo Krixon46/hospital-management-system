@@ -42,6 +42,9 @@ public class Appointment {
     @Column(length = 500)
     private String notes;
 
+    @Column(name = "ambulance_number")
+    private String ambulanceNumber;
+
     public Appointment() {
     }
 
@@ -123,5 +126,13 @@ public class Appointment {
 
     public void setNotes(String notes) {
         this.notes = notes;
+    }
+
+    public String getAmbulanceNumber() {
+        return ambulanceNumber;
+    }
+
+    public void setAmbulanceNumber(String ambulanceNumber) {
+        this.ambulanceNumber = ambulanceNumber;
     }
 }

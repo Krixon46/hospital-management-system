@@ -104,6 +104,18 @@ public class SecurityConfig {
                         .requestMatchers("/api/patient/**")
                         .hasRole("PATIENT")
 
+                        // Receptionist access
+                        .requestMatchers("/api/receptionist/**")
+                        .hasAnyRole("RECEPTIONIST", "ADMIN")
+
+                        // Medicines list is also readable by Doctors (for prescription dropdown) and Admin
+                        .requestMatchers(org.springframework.http.HttpMethod.GET, "/api/inventory/medicines")
+                        .hasAnyRole("INVENTORY_MANAGER", "DOCTOR", "ADMIN")
+
+                        // Inventory Manager access
+                        .requestMatchers("/api/inventory/**")
+                        .hasAnyRole("INVENTORY_MANAGER", "ADMIN")
+
                         // Everything else requires authentication
                         .anyRequest()
                         .authenticated()
