@@ -96,6 +96,14 @@ public class PatientService {
         patient.setIsEmergency(false);
         patient = patientRepository.save(patient);
 
+        // Auto-assign serial Patient ID based on total patients in hospital
+        if (patient.getPatientSerialId() == null) {
+            long total = patientRepository.count();
+            String serialId = "PT-" + String.format("%04d", total);
+            patient.setPatientSerialId(serialId);
+            patient = patientRepository.save(patient);
+        }
+
         return toResponse(patient);
     }
 
@@ -135,6 +143,14 @@ public class PatientService {
         patient.setIsEmergency(false);
         patient = patientRepository.save(patient);
 
+        // Auto-assign serial Patient ID based on total patients in hospital
+        if (patient.getPatientSerialId() == null) {
+            long total = patientRepository.count();
+            String serialId = "PT-" + String.format("%04d", total);
+            patient.setPatientSerialId(serialId);
+            patient = patientRepository.save(patient);
+        }
+
         return toResponse(patient);
     }
 
@@ -150,6 +166,7 @@ public class PatientService {
                 patient.getGender() != null ? patient.getGender() : "Male"
         );
         resp.setIsEmergency(patient.getIsEmergency());
+        resp.setPatientSerialId(patient.getPatientSerialId());
         return resp;
     }
 }

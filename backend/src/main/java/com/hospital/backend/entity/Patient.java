@@ -9,6 +9,10 @@ public class Patient {
     @GeneratedValue(strategy = GenerationType.IDENTITY)
     private Long id;
 
+    // Auto-assigned serial Patient ID with prefix PT e.g. "PT-0001"
+    @Column(unique = true, length = 20)
+    private String patientSerialId;
+
     private String medicalIssue;
 
     private LocalDate treatmentStartDate;
@@ -31,6 +35,14 @@ public class Patient {
 
     public void setId(Long id) {
         this.id = id;
+    }
+
+    public String getPatientSerialId() {
+        return patientSerialId;
+    }
+
+    public void setPatientSerialId(String patientSerialId) {
+        this.patientSerialId = patientSerialId;
     }
 
     public String getMedicalIssue() {

@@ -235,6 +235,10 @@ export const api = {
         return request(`/api/doctor/patients/${patientId}/appointments`);
     },
 
+    async getDoctorPatientTimeline(patientId) {
+        return request(`/api/doctor/patients/${patientId}/timeline`);
+    },
+
     async createReport(payload) {
         return request("/api/doctor/reports", {
             method: "POST",
@@ -389,5 +393,107 @@ export const api = {
 
     async getAmbulanceAvailableCount() {
         return request("/api/inventory/ambulances/available-count");
+    },
+
+    // ----- Doctor Schedule & Request System -----
+    async submitDoctorScheduleRequest(payload) {
+        return request("/api/doctor/schedule-request", {
+            method: "POST",
+            body: JSON.stringify(payload),
+        });
+    },
+
+    async getDoctorScheduleRequests() {
+        return request("/api/doctor/schedule-requests");
+    },
+
+    async getAdminScheduleRequests() {
+        return request("/api/admin/schedule-requests");
+    },
+
+    async approveAdminScheduleRequest(id, payload = {}) {
+        return request(`/api/admin/schedule-requests/${id}/approve`, {
+            method: "PUT",
+            body: JSON.stringify(payload),
+        });
+    },
+
+    async rejectAdminScheduleRequest(id, payload = {}) {
+        return request(`/api/admin/schedule-requests/${id}/reject`, {
+            method: "PUT",
+            body: JSON.stringify(payload),
+        });
+    },
+
+    // ----- Follow-up Requests (Doctor to Receptionist) -----
+    async submitFollowUpRequest(payload) {
+        return request("/api/doctor/follow-up-requests", {
+            method: "POST",
+            body: JSON.stringify(payload),
+        });
+    },
+
+    async getDoctorFollowUpRequests() {
+        return request("/api/doctor/follow-up-requests");
+    },
+
+    async getReceptionistFollowUpRequests() {
+        return request("/api/receptionist/follow-up-requests");
+    },
+
+    async approveReceptionistFollowUp(id, payload) {
+        return request(`/api/receptionist/follow-up-requests/${id}/approve`, {
+            method: "PUT",
+            body: JSON.stringify(payload),
+        });
+    },
+
+    async rejectReceptionistFollowUp(id, payload = {}) {
+        return request(`/api/receptionist/follow-up-requests/${id}/reject`, {
+            method: "PUT",
+            body: JSON.stringify(payload),
+        });
+    },
+
+    // ----- 15-Minute Slot System -----
+    async getDoctorSlots(doctorId, date) {
+        return request(`/api/public/doctors/${doctorId}/slots?date=${encodeURIComponent(date || "")}`);
+    },
+
+    async getReceptionistDoctorSlots(doctorId, date) {
+        return request(`/api/receptionist/doctors/${doctorId}/slots?date=${encodeURIComponent(date || "")}`);
+    },
+
+    // ----- FIFO Queue System -----
+    async patientCheckIn(appointmentId) {
+        return request(`/api/patient/appointments/${appointmentId}/check-in`, {
+            method: "POST",
+        });
+    },
+
+    async getDoctorQueue(date = "") {
+        return request(`/api/doctor/queue?date=${encodeURIComponent(date)}`);
+    },
+
+    async receptionistMoveToEndOfQueue(appointmentId) {
+        return request(`/api/receptionist/appointments/${appointmentId}/move-to-end`, {
+            method: "PUT",
+        });
+    },
+
+    // ----- Billing System (Rs 500 fee, Dummy payment, Printable receipt) -----
+    async createOrPayBill(appointmentId, payload) {
+        return request(`/api/receptionist/appointments/${appointmentId}/bill`, {
+            method: "POST",
+            body: JSON.stringify(payload),
+        });
+    },
+
+    async getAppointmentBill(appointmentId) {
+        return request(`/api/receptionist/appointments/${appointmentId}/bill`);
+    },
+
+    getReceiptUrl(billId) {
+        return `${API_BASE_URL}/api/receptionist/bills/${billId}/receipt`;
     },
 };

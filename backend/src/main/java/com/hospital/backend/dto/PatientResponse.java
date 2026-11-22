@@ -5,6 +5,7 @@ import java.time.LocalDate;
 public class PatientResponse {
 
     private Long id;
+    private String patientSerialId;
     private String name;
     private String email;
     private String medicalIssue;
@@ -48,6 +49,9 @@ public class PatientResponse {
     public void setId(Long id) {
         this.id = id;
     }
+
+    public String getPatientSerialId() { return patientSerialId; }
+    public void setPatientSerialId(String patientSerialId) { this.patientSerialId = patientSerialId; }
 
     public String getName() {
         return name;

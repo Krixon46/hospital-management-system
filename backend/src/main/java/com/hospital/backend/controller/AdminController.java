@@ -24,17 +24,20 @@ public class AdminController {
     private final AppointmentService appointmentService;
     private final InventoryManagerService inventoryManagerService;
     private final com.hospital.backend.service.ReceptionistService receptionistService;
+    private final com.hospital.backend.service.DoctorScheduleService doctorScheduleService;
 
     public AdminController(DoctorService doctorService,
                            HospitalService hospitalService,
                            AppointmentService appointmentService,
                            InventoryManagerService inventoryManagerService,
-                           com.hospital.backend.service.ReceptionistService receptionistService) {
+                           com.hospital.backend.service.ReceptionistService receptionistService,
+                           com.hospital.backend.service.DoctorScheduleService doctorScheduleService) {
         this.doctorService = doctorService;
         this.hospitalService = hospitalService;
         this.appointmentService = appointmentService;
         this.inventoryManagerService = inventoryManagerService;
         this.receptionistService = receptionistService;
+        this.doctorScheduleService = doctorScheduleService;
     }
 
     @GetMapping("/stats")
@@ -126,5 +129,26 @@ public class AdminController {
             @RequestParam("file") MultipartFile file) throws IOException {
         String url = hospitalService.uploadHospitalStamp(id, file);
         return ResponseEntity.ok(Map.of("url", url));
+    }
+
+    @GetMapping("/schedule-requests")
+    public ResponseEntity<List<com.hospital.backend.dto.DoctorScheduleRequestDTO>> listScheduleRequests() {
+        return ResponseEntity.ok(doctorScheduleService.getAllRequests());
+    }
+
+    @PutMapping("/schedule-requests/{id}/approve")
+    public ResponseEntity<com.hospital.backend.dto.DoctorScheduleRequestDTO> approveScheduleRequest(
+            @PathVariable Long id,
+            @RequestBody(required = false) Map<String, String> body) {
+        String notes = body != null ? body.get("adminNotes") : null;
+        return ResponseEntity.ok(doctorScheduleService.approveRequest(id, notes));
+    }
+
+    @PutMapping("/schedule-requests/{id}/reject")
+    public ResponseEntity<com.hospital.backend.dto.DoctorScheduleRequestDTO> rejectScheduleRequest(
+            @PathVariable Long id,
+            @RequestBody(required = false) Map<String, String> body) {
+        String notes = body != null ? body.get("adminNotes") : null;
+        return ResponseEntity.ok(doctorScheduleService.rejectRequest(id, notes));
     }
 }

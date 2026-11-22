@@ -14,6 +14,8 @@ public class DoctorResponse {
     private String hospitalName;
     private String hospitalCity;
     private String hospitalAddress;
+    private String workingDays;
+    private String shiftBlock;
 
     public DoctorResponse() {
     }
@@ -147,4 +149,10 @@ public class DoctorResponse {
     public void setHospitalAddress(String hospitalAddress) {
         this.hospitalAddress = hospitalAddress;
     }
+
+    public String getWorkingDays() { return workingDays; }
+    public void setWorkingDays(String workingDays) { this.workingDays = workingDays; }
+
+    public String getShiftBlock() { return shiftBlock; }
+    public void setShiftBlock(String shiftBlock) { this.shiftBlock = shiftBlock; }
 }

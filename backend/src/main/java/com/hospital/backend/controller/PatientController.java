@@ -32,17 +32,20 @@ public class PatientController {
     private final ReportService reportService;
     private final FileUploadService fileUploadService;
     private final UserRepository userRepository;
+    private final com.hospital.backend.service.SlotService slotService;
 
     public PatientController(PatientService patientService,
                              AppointmentService appointmentService,
                              ReportService reportService,
                              FileUploadService fileUploadService,
-                             UserRepository userRepository) {
+                             UserRepository userRepository,
+                             com.hospital.backend.service.SlotService slotService) {
         this.patientService = patientService;
         this.appointmentService = appointmentService;
         this.reportService = reportService;
         this.fileUploadService = fileUploadService;
         this.userRepository = userRepository;
+        this.slotService = slotService;
     }
 
     @GetMapping("/me")
@@ -81,6 +84,22 @@ public class PatientController {
         user.setProfilePicUrl(url);
         userRepository.save(user);
         return ResponseEntity.ok(Map.of("url", url));
+    }
+
+    @PostMapping("/appointments/{id}/check-in")
+    public ResponseEntity<AppointmentResponse> checkIn(@PathVariable Long id) {
+        String email = currentUserEmail();
+        return ResponseEntity.ok(appointmentService.checkInAppointment(id, email));
+    }
+
+    @GetMapping("/doctors/{doctorId}/slots")
+    public ResponseEntity<com.hospital.backend.dto.AvailableSlotsResponse> getDoctorSlots(
+            @PathVariable Long doctorId,
+            @RequestParam(name = "date", required = false) String dateStr) {
+        java.time.LocalDate date = (dateStr != null && !dateStr.isBlank())
+                ? java.time.LocalDate.parse(dateStr)
+                : java.time.LocalDate.now();
+        return ResponseEntity.ok(slotService.getAvailableSlots(doctorId, date));
     }
 
     private String currentUserEmail() {

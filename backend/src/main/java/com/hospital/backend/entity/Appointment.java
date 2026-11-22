@@ -45,6 +45,11 @@ public class Appointment {
     @Column(name = "ambulance_number")
     private String ambulanceNumber;
 
+    // FIFO Queue fields
+    private Integer queuePosition;
+    private Boolean checkedIn = false;
+    private java.time.LocalDateTime checkInTime;
+
     public Appointment() {
     }
 
@@ -135,4 +140,13 @@ public class Appointment {
     public void setAmbulanceNumber(String ambulanceNumber) {
         this.ambulanceNumber = ambulanceNumber;
     }
+
+    public Integer getQueuePosition() { return queuePosition; }
+    public void setQueuePosition(Integer queuePosition) { this.queuePosition = queuePosition; }
+
+    public Boolean getCheckedIn() { return checkedIn != null && checkedIn; }
+    public void setCheckedIn(Boolean checkedIn) { this.checkedIn = checkedIn; }
+
+    public java.time.LocalDateTime getCheckInTime() { return checkInTime; }
+    public void setCheckInTime(java.time.LocalDateTime checkInTime) { this.checkInTime = checkInTime; }
 }

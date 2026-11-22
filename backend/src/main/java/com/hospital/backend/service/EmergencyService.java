@@ -98,6 +98,8 @@ public class EmergencyService {
 
             Patient emergencyPatient = new Patient();
             emergencyPatient.setUser(emergencyUser);
+            long nextSerial = patientRepository.count() + 1;
+            emergencyPatient.setPatientSerialId("PT-" + String.format("%04d", nextSerial));
             emergencyPatient.setMedicalIssue("Emergency Caller: " +
                     (dto.getAddress() != null && !dto.getAddress().isBlank() ? "Location: " + dto.getAddress() : "Coordinates provided") +
                     ". Phone: " + dto.getPhone() + ". Awaiting receptionist triage, Gmail assignment, and specific ambulance dispatch.");

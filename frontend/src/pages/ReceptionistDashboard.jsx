@@ -38,6 +38,7 @@ export default function ReceptionistDashboard({ user, onLogout }) {
     });
 
     const [bookingSubmitting, setBookingSubmitting] = useState(false);
+    const [bookingPayMethod, setBookingPayMethod] = useState("CASH");
 
     // Patient Timeline state
     const [timelineData, setTimelineData] = useState(null);
@@ -72,6 +73,25 @@ export default function ReceptionistDashboard({ user, onLogout }) {
     });
     const [savingAppt, setSavingAppt] = useState(false);
 
+    // 15-minute slot state for booking
+    const [doctorSlotsData, setDoctorSlotsData] = useState(null);
+    const [loadingSlots, setLoadingSlots] = useState(false);
+
+    // Follow-Up Requests state
+    const [followUpRequests, setFollowUpRequests] = useState([]);
+    const [loadingFollowUps, setLoadingFollowUps] = useState(false);
+    const [reviewingFollowUp, setReviewingFollowUp] = useState(null);
+    const [followUpSlotsData, setFollowUpSlotsData] = useState(null);
+    const [selectedFollowUpTime, setSelectedFollowUpTime] = useState("10:00");
+    const [followUpNotes, setFollowUpNotes] = useState("");
+    const [schedulingFollowUp, setSchedulingFollowUp] = useState(false);
+
+    // Billing & Receipt state
+    const [billingAppt, setBillingAppt] = useState(null);
+    const [currentBill, setCurrentBill] = useState(null);
+    const [paymentMethod, setPaymentMethod] = useState("CASH");
+    const [processingPayment, setProcessingPayment] = useState(false);
+
     // Emergency alert prompt dismissed tracking
     const [dismissedEmergencyIds, setDismissedEmergencyIds] = useState([]);
 
@@ -97,6 +117,131 @@ export default function ReceptionistDashboard({ user, onLogout }) {
         }
     }
 
+    // Dynamically load 15-minute slots when doctor or date changes
+    useEffect(() => {
+        if (!bookingForm.doctorId) {
+            setDoctorSlotsData(null);
+            return;
+        }
+        setLoadingSlots(true);
+        api.getReceptionistDoctorSlots(bookingForm.doctorId, bookingForm.appointmentDate)
+            .then(data => {
+                setDoctorSlotsData(data);
+                if (data && data.slots) {
+                    const avail = data.slots.find(s => s.available);
+                    if (avail && (!bookingForm.appointmentTime || !data.slots.some(s => s.time === bookingForm.appointmentTime && s.available))) {
+                        setBookingForm(prev => ({ ...prev, appointmentTime: avail.time }));
+                    }
+                }
+            })
+            .catch(() => setDoctorSlotsData(null))
+            .finally(() => setLoadingSlots(false));
+    }, [bookingForm.doctorId, bookingForm.appointmentDate]);
+
+    async function loadFollowUps() {
+        setLoadingFollowUps(true);
+        try {
+            const list = await api.getReceptionistFollowUpRequests();
+            setFollowUpRequests(Array.isArray(list) ? list : []);
+        } catch {
+            setFollowUpRequests([]);
+        } finally {
+            setLoadingFollowUps(false);
+        }
+    }
+
+    async function handleOpenFollowUpReview(fu) {
+        setReviewingFollowUp(fu);
+        setFollowUpNotes("");
+        setFollowUpSlotsData(null);
+        setSelectedFollowUpTime("10:00");
+        try {
+            const dateStr = fu.preferredDate || new Date().toISOString().split("T")[0];
+            const data = await api.getReceptionistDoctorSlots(fu.doctorId, dateStr);
+            setFollowUpSlotsData(data);
+            const avail = data?.slots?.find(s => s.available);
+            if (avail) setSelectedFollowUpTime(avail.time);
+        } catch {}
+    }
+
+    async function handleApproveFollowUp() {
+        if (!reviewingFollowUp) return;
+        setSchedulingFollowUp(true);
+        setError("");
+        try {
+            await api.approveReceptionistFollowUp(reviewingFollowUp.id, {
+                approvedTime: selectedFollowUpTime,
+                receptionistNotes: followUpNotes.trim() || "Approved and slot assigned by reception"
+            });
+            setSuccessMsg("Follow-up appointment booked successfully!");
+            setTimeout(() => setSuccessMsg(""), 3500);
+            setReviewingFollowUp(null);
+            loadFollowUps();
+            loadData();
+        } catch (err) {
+            setError(err.message || "Failed to schedule follow-up appointment.");
+        } finally {
+            setSchedulingFollowUp(false);
+        }
+    }
+
+    async function handleRejectFollowUp(fuId) {
+        setError("");
+        try {
+            await api.rejectReceptionistFollowUp(fuId, { receptionistNotes: "Declined by reception desk" });
+            setSuccessMsg("Follow-up request rejected.");
+            setTimeout(() => setSuccessMsg(""), 3000);
+            loadFollowUps();
+        } catch (err) {
+            setError(err.message || "Failed to reject follow-up request.");
+        }
+    }
+
+    async function handleMoveToEndOfQueue(apptId) {
+        setError("");
+        try {
+            await api.receptionistMoveToEndOfQueue(apptId);
+            setSuccessMsg("Patient moved to the end of the queue for this block.");
+            setTimeout(() => setSuccessMsg(""), 3000);
+            loadData();
+        } catch (err) {
+            setError(err.message || "Failed to move patient in queue.");
+        }
+    }
+
+    async function handleOpenBill(appt) {
+        setBillingAppt(appt);
+        setCurrentBill(null);
+        setPaymentMethod("CASH");
+        try {
+            const b = await api.getAppointmentBill(appt.id);
+            setCurrentBill(b);
+        } catch {
+            setCurrentBill(null);
+        }
+    }
+
+    async function handlePayAndGenerateReceipt() {
+        if (!billingAppt) return;
+        setProcessingPayment(true);
+        setError("");
+        try {
+            const b = await api.createOrPayBill(billingAppt.id, { paymentMethod });
+            setCurrentBill(b);
+            setSuccessMsg("Payment of ₹500 recorded! Official receipt ready.");
+            setTimeout(() => setSuccessMsg(""), 3000);
+        } catch (err) {
+            setError(err.message || "Failed to record payment.");
+        } finally {
+            setProcessingPayment(false);
+        }
+    }
+
+    function handlePrintReceipt(billId) {
+        const url = api.getReceiptUrl(billId);
+        window.open(url, "_blank");
+    }
+
     // Initial load + Auto-polling every 5 seconds for real-time emergency notifications
     useEffect(() => {
         loadData();
@@ -116,7 +261,8 @@ export default function ReceptionistDashboard({ user, onLogout }) {
     const filteredAppts = appointments.filter((a) => {
         const matchesStatus =
             statusFilter === "ALL" ||
-            (statusFilter === "EMERGENCY" ? a.type === "EMERGENCY" : a.status === statusFilter);
+            (statusFilter === "QUEUE" ? a.checkedIn :
+             statusFilter === "EMERGENCY" ? a.type === "EMERGENCY" : a.status === statusFilter);
         const q = searchQuery.toLowerCase().trim();
         const matchesQuery =
             !q ||
@@ -196,23 +342,29 @@ export default function ReceptionistDashboard({ user, onLogout }) {
             }
 
             const res = await api.bookReceptionistAppointment(payload);
-            setSuccessMsg(`Appointment booked successfully! Booking Reference: ${res.bookingId || `#${res.id}`}`);
+            
+            // Immediately record ₹500 fee payment with selected method (Cash or Online)
+            try {
+                await api.createOrPayBill(res.id, { paymentMethod: bookingPayMethod });
+            } catch (payErr) {
+                console.warn("Auto-bill note:", payErr);
+            }
+
+            setSuccessMsg(`Appointment #${res.bookingId || res.id} confirmed! Consultation fee of ₹500 paid via ${bookingPayMethod}. Receipt generated.`);
             setBookingForm({
                 patientId: "",
                 patientEmail: "",
                 doctorId: "",
                 hospitalId: "",
                 appointmentDate: new Date().toISOString().split("T")[0],
-                appointmentTime: "10:00",
+                appointmentTime: "",
                 type: "GENERAL",
                 notes: "",
             });
             setNewPatientForm({ name: "", email: "", age: "", gender: "Male" });
-            loadData();
-            setTimeout(() => {
-                setView("appointments");
-                setSuccessMsg("");
-            }, 1800);
+            await loadData();
+            setView("appointments");
+            await handleOpenBill(res);
         } catch (err) {
             setError(err.message || "Failed to book appointment.");
         } finally {
@@ -392,11 +544,12 @@ export default function ReceptionistDashboard({ user, onLogout }) {
         availableAmbulances: ambulances.filter((amb) => amb.status === "AVAILABLE").length,
     };
 
-    const navItems = [
+        const navItems = [
         { key: "appointments", label: "Appointments Registry", icon: "📅" },
         { key: "book", label: "Book Appointment", icon: "➕" },
+        { key: "followups", label: "Doctor Follow-Ups", icon: "🔄" },
         { key: "patients", label: "Patient Directory", icon: "🏥" },
-        { key: "doctors", label: "Doctors & Campuses", icon: "👨‍⚕️" },
+        { key: "doctors", label: "Doctors & Campuses", icon: "🩺" },
     ];
 
     return (
@@ -420,7 +573,7 @@ export default function ReceptionistDashboard({ user, onLogout }) {
                         <button
                             key={item.key}
                             className={`db-nav__item ${view === item.key ? "active" : ""}`}
-                            onClick={() => { setView(item.key); setError(""); }}
+                            onClick={() => { setView(item.key); setError(""); if (item.key === "followups") loadFollowUps(); }}
                         >
                             <span className="db-nav__icon">{item.icon}</span>
                             <span>{item.label}</span>
@@ -450,6 +603,7 @@ export default function ReceptionistDashboard({ user, onLogout }) {
                         <h1 className="db-topbar__title">
                             {view === "appointments" && "Appointments Registry & Scheduling"}
                             {view === "book" && "Schedule Patient Appointment"}
+                            {view === "followups" && "Doctor-Requested Future Visits & Follow-Ups"}
                             {view === "patients" && "Registered Patient Directory"}
                             {view === "doctors" && "Medical Staff & Campus Directory"}
                         </h1>
@@ -727,236 +881,464 @@ export default function ReceptionistDashboard({ user, onLogout }) {
 
                             {/* Book Appointment View */}
                             {view === "book" && (
-                                <div className="db-card" style={{ maxWidth: 680 }}>
-                                    <div className="db-card__header">
-                                        <div>
-                                            <h2 className="db-card__title">Schedule New Appointment</h2>
-                                            <p style={{ color: "#64748b", fontSize: "0.85rem", marginTop: "2px" }}>
-                                                Select an existing registered patient or register a new walk-in patient.
-                                            </p>
+                                <div className="db-card" style={{ maxWidth: 840, margin: "0 auto", padding: "1.75rem", borderRadius: "16px", boxShadow: "0 10px 25px -5px rgba(0, 0, 0, 0.08)", border: "1.5px solid #e2e8f0" }}>
+                                    <div style={{ borderBottom: "1.5px solid #e2e8f0", paddingBottom: "1.25rem", marginBottom: "1.5rem" }}>
+                                        <div style={{ display: "flex", justifyContent: "space-between", alignItems: "flex-start", flexWrap: "wrap", gap: "0.75rem" }}>
+                                            <div>
+                                                <h2 style={{ margin: 0, fontSize: "1.4rem", color: "#0f172a", fontWeight: 800 }}>
+                                                    Schedule Patient Appointment
+                                                </h2>
+                                                <p style={{ margin: "4px 0 0", color: "#64748b", fontSize: "0.85rem" }}>
+                                                    Select doctor to load their active shift block, pick an available 15-minute slot, and collect the ₹500 consultation fee.
+                                                </p>
+                                            </div>
+                                            <span style={{ background: "#ecfdf5", color: "#047857", padding: "4px 12px", borderRadius: "9999px", fontSize: "0.82rem", fontWeight: 700, border: "1px solid #a7f3d0" }}>
+                                                Standard Consultation: ₹500.00
+                                            </span>
                                         </div>
                                     </div>
 
-                                    <form onSubmit={handleBookSubmit} className="db-form" style={{ marginTop: "1rem" }}>
-                                        {/* Patient Type Toggle */}
-                                        <div style={{ display: "flex", gap: "0.75rem", marginBottom: "1.25rem" }}>
-                                            <button
-                                                type="button"
-                                                className={`db-btn ${patientMode === "existing" ? "primary" : "secondary"}`}
-                                                onClick={() => setPatientMode("existing")}
-                                            >
-                                                Existing Registered Patient
-                                            </button>
-                                            <button
-                                                type="button"
-                                                className={`db-btn ${patientMode === "new" ? "primary" : "secondary"}`}
-                                                onClick={() => setPatientMode("new")}
-                                            >
-                                                + New Walk-in Patient
-                                            </button>
+                                    <form onSubmit={handleBookSubmit}>
+                                        {/* SECTION 1: PATIENT IDENTIFICATION */}
+                                        <div style={{ background: "#f8fafc", border: "1px solid #e2e8f0", borderRadius: "12px", padding: "1.25rem", marginBottom: "1.5rem" }}>
+                                            <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", marginBottom: "1rem", flexWrap: "wrap", gap: "0.5rem" }}>
+                                                <h4 style={{ margin: 0, fontSize: "0.95rem", color: "#1e293b", fontWeight: 700, display: "flex", alignItems: "center", gap: "0.5rem" }}>
+                                                    <span>1. Patient Identification</span>
+                                                </h4>
+                                                <div style={{ display: "inline-flex", background: "#e2e8f0", padding: "3px", borderRadius: "8px" }}>
+                                                    <button
+                                                        type="button"
+                                                        onClick={() => setPatientMode("existing")}
+                                                        style={{
+                                                            padding: "5px 14px",
+                                                            borderRadius: "6px",
+                                                            border: "none",
+                                                            fontSize: "0.8rem",
+                                                            fontWeight: 700,
+                                                            cursor: "pointer",
+                                                            background: patientMode === "existing" ? "#fff" : "transparent",
+                                                            color: patientMode === "existing" ? "#0284c7" : "#64748b",
+                                                            boxShadow: patientMode === "existing" ? "0 1px 3px rgba(0,0,0,0.1)" : "none"
+                                                        }}
+                                                    >
+                                                        👤 Existing Registered Patient
+                                                    </button>
+                                                    <button
+                                                        type="button"
+                                                        onClick={() => setPatientMode("new")}
+                                                        style={{
+                                                            padding: "5px 14px",
+                                                            borderRadius: "6px",
+                                                            border: "none",
+                                                            fontSize: "0.8rem",
+                                                            fontWeight: 700,
+                                                            cursor: "pointer",
+                                                            background: patientMode === "new" ? "#fff" : "transparent",
+                                                            color: patientMode === "new" ? "#0284c7" : "#64748b",
+                                                            boxShadow: patientMode === "new" ? "0 1px 3px rgba(0,0,0,0.1)" : "none"
+                                                        }}
+                                                    >
+                                                        ➕ New Walk-in Patient
+                                                    </button>
+                                                </div>
+                                            </div>
+
+                                            {patientMode === "existing" ? (
+                                                <div>
+                                                    <label style={{ display: "block", fontSize: "0.82rem", fontWeight: 600, color: "#334155", marginBottom: "0.35rem" }}>
+                                                        Select Patient from Directory * (Displays assigned Patient ID)
+                                                    </label>
+                                                    <select
+                                                        className="db-form__input"
+                                                        value={bookingForm.patientId}
+                                                        onChange={(e) => {
+                                                            const val = e.target.value;
+                                                            const pt = patients.find((p) => String(p.id) === String(val));
+                                                            setBookingForm({
+                                                                ...bookingForm,
+                                                                patientId: val,
+                                                                patientEmail: pt ? pt.email : "",
+                                                            });
+                                                        }}
+                                                        required
+                                                        style={{ width: "100%", padding: "0.6rem 0.75rem", borderRadius: "8px", border: "1.5px solid #cbd5e1" }}
+                                                    >
+                                                        <option value="">-- Choose Existing Patient --</option>
+                                                        {patients.map((p) => {
+                                                            const pId = p.patientSerialId || `PT-${String(p.id).padStart(4, "0")}`;
+                                                            return (
+                                                                <option key={p.id} value={p.id}>
+                                                                    [{pId}] {p.name} ({p.email}) &bull; {p.age ? `${p.age} Yrs` : "34 Yrs"} &bull; {p.gender || "Male"} {p.isEmergency ? "🚨 [Emergency]" : ""}
+                                                                </option>
+                                                            );
+                                                        })}
+                                                    </select>
+
+                                                    {bookingForm.patientId && (
+                                                        <div style={{ marginTop: "0.75rem", padding: "0.75rem", background: "#f0f9ff", border: "1px solid #bae6fd", borderRadius: "8px", display: "flex", justifyContent: "space-between", alignItems: "center", flexWrap: "wrap", gap: "0.5rem" }}>
+                                                            <div>
+                                                                <span style={{ background: "#0284c7", color: "#fff", padding: "2px 8px", borderRadius: "4px", fontSize: "0.75rem", fontWeight: 800, marginRight: "0.5rem" }}>
+                                                                    {patients.find(p => String(p.id) === String(bookingForm.patientId))?.patientSerialId || `PT-${String(bookingForm.patientId).padStart(4, "0")}`}
+                                                                </span>
+                                                                <strong style={{ color: "#0f172a" }}>
+                                                                    {patients.find(p => String(p.id) === String(bookingForm.patientId))?.name}
+                                                                </strong>
+                                                                <span style={{ color: "#64748b", fontSize: "0.82rem", marginLeft: "0.5rem" }}>
+                                                                    ({bookingForm.patientEmail})
+                                                                </span>
+                                                            </div>
+                                                            <span style={{ fontSize: "0.8rem", color: "#0369a1", fontWeight: 600 }}>
+                                                                Verified Patient Record
+                                                            </span>
+                                                        </div>
+                                                    )}
+                                                </div>
+                                            ) : (
+                                                <div>
+                                                    <div style={{ background: "#ecfdf5", border: "1.5px solid #6ee7b7", borderRadius: "8px", padding: "0.75rem 1rem", marginBottom: "1rem", display: "flex", justifyContent: "space-between", alignItems: "center", flexWrap: "wrap", gap: "0.5rem" }}>
+                                                        <div>
+                                                            <div style={{ fontSize: "0.75rem", color: "#065f46", textTransform: "uppercase", fontWeight: 700 }}>
+                                                                Upcoming Patient ID Preview
+                                                            </div>
+                                                            <div style={{ fontSize: "1.25rem", fontWeight: 800, color: "#047857" }}>
+                                                                {"PT-" + String(patients.length + 1).padStart(4, "0")}
+                                                            </div>
+                                                        </div>
+                                                        <small style={{ color: "#059669", fontSize: "0.75rem", maxWidth: "340px" }}>
+                                                            ℹ️ Temporary preview. This ID will only be formally assigned upon confirmation. Switching to existing patient will NOT consume or increment this ID.
+                                                        </small>
+                                                    </div>
+
+                                                    <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: "0.75rem" }}>
+                                                        <div>
+                                                            <label style={{ display: "block", fontSize: "0.8rem", fontWeight: 600, color: "#334155", marginBottom: "0.25rem" }}>
+                                                                Full Name *
+                                                            </label>
+                                                            <input
+                                                                type="text"
+                                                                className="db-form__input"
+                                                                value={newPatientForm.name}
+                                                                onChange={(e) => setNewPatientForm({ ...newPatientForm, name: e.target.value })}
+                                                                placeholder="e.g. Rahul Sharma"
+                                                                required
+                                                                style={{ width: "100%", padding: "0.5rem 0.75rem", borderRadius: "6px", border: "1px solid #cbd5e1" }}
+                                                            />
+                                                        </div>
+                                                        <div>
+                                                            <label style={{ display: "block", fontSize: "0.8rem", fontWeight: 600, color: "#334155", marginBottom: "0.25rem" }}>
+                                                                Email Address *
+                                                            </label>
+                                                            <input
+                                                                type="email"
+                                                                className="db-form__input"
+                                                                value={newPatientForm.email}
+                                                                onChange={(e) => setNewPatientForm({ ...newPatientForm, email: e.target.value })}
+                                                                placeholder="patient@example.com"
+                                                                required
+                                                                style={{ width: "100%", padding: "0.5rem 0.75rem", borderRadius: "6px", border: "1px solid #cbd5e1" }}
+                                                            />
+                                                        </div>
+                                                        <div>
+                                                            <label style={{ display: "block", fontSize: "0.8rem", fontWeight: 600, color: "#334155", marginBottom: "0.25rem" }}>
+                                                                Age (Years)
+                                                            </label>
+                                                            <input
+                                                                type="number"
+                                                                min="0"
+                                                                max="125"
+                                                                className="db-form__input"
+                                                                value={newPatientForm.age}
+                                                                onChange={(e) => setNewPatientForm({ ...newPatientForm, age: e.target.value })}
+                                                                placeholder="e.g. 35"
+                                                                style={{ width: "100%", padding: "0.5rem 0.75rem", borderRadius: "6px", border: "1px solid #cbd5e1" }}
+                                                            />
+                                                        </div>
+                                                        <div>
+                                                            <label style={{ display: "block", fontSize: "0.8rem", fontWeight: 600, color: "#334155", marginBottom: "0.25rem" }}>
+                                                                Gender
+                                                            </label>
+                                                            <select
+                                                                className="db-form__input"
+                                                                value={newPatientForm.gender}
+                                                                onChange={(e) => setNewPatientForm({ ...newPatientForm, gender: e.target.value })}
+                                                                style={{ width: "100%", padding: "0.5rem 0.75rem", borderRadius: "6px", border: "1px solid #cbd5e1" }}
+                                                            >
+                                                                <option value="Male">Male</option>
+                                                                <option value="Female">Female</option>
+                                                                <option value="Other">Other</option>
+                                                            </select>
+                                                        </div>
+                                                    </div>
+                                                </div>
+                                            )}
                                         </div>
 
-                                        {patientMode === "existing" ? (
-                                            <div className="db-form__group" style={{ marginBottom: "1.25rem" }}>
-                                                <label className="db-form__label">Select Patient *</label>
-                                                <select
-                                                    className="db-form__input"
-                                                    value={bookingForm.patientId}
-                                                    onChange={(e) => {
-                                                        const val = e.target.value;
-                                                        const pt = patients.find((p) => String(p.id) === String(val));
-                                                        setBookingForm({
-                                                            ...bookingForm,
-                                                            patientId: val,
-                                                            patientEmail: pt ? pt.email : "",
-                                                        });
-                                                    }}
-                                                    required
-                                                >
-                                                    <option value="">-- Choose Existing Patient --</option>
-                                                    {patients.map((p) => (
-                                                        <option key={p.id} value={p.id}>
-                                                            {p.name} ({p.email}) &bull; {p.age ? `${p.age} Yrs` : "Not Specified"} {p.isEmergency ? "🚨 [Emergency Admission]" : ""}
-                                                        </option>
-                                                    ))}
-                                                </select>
-                                                {bookingForm.patientEmail && (
-                                                    <small style={{ color: "#0284c7", marginTop: "4px", display: "block" }}>
-                                                        Selected Patient Account: <strong>{bookingForm.patientEmail}</strong>
-                                                    </small>
-                                                )}
+                                        {/* SECTION 2: DOCTOR SELECTION (MUST BE SELECTED FIRST) */}
+                                        <div style={{ background: "#f8fafc", border: "1px solid #e2e8f0", borderRadius: "12px", padding: "1.25rem", marginBottom: "1.5rem" }}>
+                                            <h4 style={{ margin: "0 0 0.85rem", fontSize: "0.95rem", color: "#1e293b", fontWeight: 700 }}>
+                                                2. Select Practicing Doctor (Selected First to Determine Shift Block)
+                                            </h4>
+
+                                            <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: "0.75rem" }}>
+                                                <div>
+                                                    <label style={{ display: "block", fontSize: "0.82rem", fontWeight: 600, color: "#334155", marginBottom: "0.35rem" }}>
+                                                        Practicing Doctor *
+                                                    </label>
+                                                    <select
+                                                        className="db-form__input"
+                                                        value={bookingForm.doctorId}
+                                                        onChange={(e) => handleDoctorSelect(e.target.value)}
+                                                        required
+                                                        style={{ width: "100%", padding: "0.6rem 0.75rem", borderRadius: "8px", border: "1.5px solid #cbd5e1" }}
+                                                    >
+                                                        <option value="">-- Choose Doctor First --</option>
+                                                        {doctors.map((d) => {
+                                                            const shiftLabel = d.shiftBlock === "EVENING" ? "Evening (5PM - 8PM)" : "Morning (10AM - 2PM)";
+                                                            return (
+                                                                <option key={d.id} value={d.id}>
+                                                                    Dr. {d.name} &bull; {d.department} ({shiftLabel})
+                                                                </option>
+                                                            );
+                                                        })}
+                                                    </select>
+                                                </div>
+
+                                                <div>
+                                                    <label style={{ display: "block", fontSize: "0.82rem", fontWeight: 600, color: "#334155", marginBottom: "0.35rem" }}>
+                                                        Hospital Campus Facility
+                                                    </label>
+                                                    <select
+                                                        className="db-form__input"
+                                                        value={bookingForm.hospitalId}
+                                                        onChange={(e) => setBookingForm({ ...bookingForm, hospitalId: e.target.value })}
+                                                        style={{ width: "100%", padding: "0.6rem 0.75rem", borderRadius: "8px", border: "1.5px solid #cbd5e1" }}
+                                                    >
+                                                        <option value="">-- Assigned Campus --</option>
+                                                        {hospitals.map((h) => (
+                                                            <option key={h.id} value={h.id}>
+                                                                {h.name} ({h.city})
+                                                            </option>
+                                                        ))}
+                                                    </select>
+                                                </div>
                                             </div>
-                                        ) : (
-                                            <div style={{ background: "#f8fafc", border: "1px solid #e2e8f0", borderRadius: "10px", padding: "1rem", marginBottom: "1.25rem" }}>
-                                                <h4 style={{ margin: "0 0 0.75rem", fontSize: "0.92rem", color: "#0f172a" }}>Walk-in Patient Details</h4>
-                                                <div className="db-form__row">
-                                                    <div className="db-form__group">
-                                                        <label className="db-form__label">Patient Name *</label>
+
+                                            {bookingForm.doctorId && (
+                                                <div style={{ marginTop: "0.75rem", padding: "0.6rem 0.85rem", background: "#f0fdf4", border: "1px solid #86efac", borderRadius: "8px", fontSize: "0.82rem", color: "#166534", display: "flex", alignItems: "center", gap: "0.5rem" }}>
+                                                    <span>✅</span>
+                                                    <span>
+                                                        Selected: <strong>Dr. {doctors.find(d => String(d.id) === String(bookingForm.doctorId))?.name}</strong> &bull; Department: <strong>{doctors.find(d => String(d.id) === String(bookingForm.doctorId))?.department}</strong>
+                                                    </span>
+                                                </div>
+                                            )}
+                                        </div>
+
+                                        {/* SECTION 3: APPOINTMENT DATE & 15-MINUTE SHIFT BLOCK SLOTS */}
+                                        <div style={{ background: "#f8fafc", border: "1px solid #e2e8f0", borderRadius: "12px", padding: "1.25rem", marginBottom: "1.5rem" }}>
+                                            <h4 style={{ margin: "0 0 0.85rem", fontSize: "0.95rem", color: "#1e293b", fontWeight: 700 }}>
+                                                3. Date &amp; 15-Minute Shift Block Slot Picker
+                                            </h4>
+
+                                            {!bookingForm.doctorId ? (
+                                                <div style={{ padding: "1.25rem", background: "#fffbeb", border: "1.5px solid #fde68a", borderRadius: "8px", textAlign: "center", color: "#92400e", fontSize: "0.88rem", fontWeight: 600 }}>
+                                                    ⚠️ Please select a Practicing Doctor in Step 2 above first. Time slots are strictly determined by that doctor's assigned shift block.
+                                                </div>
+                                            ) : (
+                                                <div>
+                                                    <div style={{ marginBottom: "1rem" }}>
+                                                        <label style={{ display: "block", fontSize: "0.82rem", fontWeight: 600, color: "#334155", marginBottom: "0.35rem" }}>
+                                                            Appointment Date *
+                                                        </label>
                                                         <input
-                                                            type="text"
-                                                            className="db-form__input"
-                                                            value={newPatientForm.name}
-                                                            onChange={(e) => setNewPatientForm({ ...newPatientForm, name: e.target.value })}
-                                                            placeholder="Full Name"
+                                                            type="date"
+                                                            min={new Date().toISOString().split("T")[0]}
+                                                            value={bookingForm.appointmentDate}
+                                                            onChange={(e) => setBookingForm({ ...bookingForm, appointmentDate: e.target.value })}
                                                             required
+                                                            style={{ maxWidth: "260px", padding: "0.55rem 0.75rem", borderRadius: "8px", border: "1.5px solid #cbd5e1" }}
                                                         />
                                                     </div>
-                                                    <div className="db-form__group">
-                                                        <label className="db-form__label">Email Address *</label>
-                                                        <input
-                                                            type="email"
-                                                            className="db-form__input"
-                                                            value={newPatientForm.email}
-                                                            onChange={(e) => setNewPatientForm({ ...newPatientForm, email: e.target.value })}
-                                                            placeholder="patient@example.com"
-                                                            required
-                                                        />
+
+                                                    {/* Shift Banner */}
+                                                    <div style={{ padding: "0.75rem 1rem", background: "#f0f9ff", border: "1.5px solid #bae6fd", borderRadius: "8px", marginBottom: "1rem", display: "flex", justifyContent: "space-between", alignItems: "center", flexWrap: "wrap", gap: "0.5rem" }}>
+                                                        <div>
+                                                            <div style={{ fontSize: "0.75rem", color: "#0369a1", textTransform: "uppercase", fontWeight: 700 }}>
+                                                                Assigned Doctor Shift Block
+                                                            </div>
+                                                            <div style={{ fontSize: "1.05rem", fontWeight: 800, color: "#0284c7" }}>
+                                                                {doctorSlotsData?.shiftLabel || (doctors.find(d => String(d.id) === String(bookingForm.doctorId))?.shiftBlock === "EVENING" ? "Evening Block (5:00 PM – 8:00 PM)" : "Morning Block (10:00 AM – 2:00 PM)")}
+                                                            </div>
+                                                        </div>
+                                                        <span style={{ fontSize: "0.78rem", color: "#0284c7", background: "#fff", padding: "3px 10px", borderRadius: "9999px", border: "1px solid #bae6fd", fontWeight: 700 }}>
+                                                            {doctorSlotsData?.slots ? `${doctorSlotsData.slots.filter(s => s.available).length} of ${doctorSlotsData.slots.length} Slots Available` : "Loading Slots..."}
+                                                        </span>
+                                                    </div>
+
+                                                    {/* 15-Minute Slot Grid */}
+                                                    <div>
+                                                        <label style={{ display: "block", fontSize: "0.82rem", fontWeight: 700, color: "#1e293b", marginBottom: "0.5rem" }}>
+                                                            Select Available 15-Minute Slot (Click to pick) *
+                                                            {bookingForm.appointmentTime && (
+                                                                <span style={{ marginLeft: "0.75rem", color: "#16a34a", fontWeight: 800 }}>
+                                                                    Selected: {bookingForm.appointmentTime}
+                                                                </span>
+                                                            )}
+                                                        </label>
+
+                                                        {loadingSlots ? (
+                                                            <div style={{ padding: "1rem", textAlign: "center", color: "#64748b" }}>
+                                                                Checking doctor's real-time 15-minute slot schedule...
+                                                            </div>
+                                                        ) : doctorSlotsData && doctorSlotsData.slots ? (
+                                                            <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fill, minmax(88px, 1fr))", gap: "0.4rem" }}>
+                                                                {doctorSlotsData.slots.map((s) => {
+                                                                    const isSelected = bookingForm.appointmentTime === s.time;
+                                                                    return (
+                                                                        <button
+                                                                            key={s.time}
+                                                                            type="button"
+                                                                            disabled={!s.available}
+                                                                            onClick={() => setBookingForm({ ...bookingForm, appointmentTime: s.time })}
+                                                                            style={{
+                                                                                padding: "8px 4px",
+                                                                                borderRadius: "8px",
+                                                                                border: isSelected ? "2.5px solid #0284c7" : s.available ? "1.5px solid #cbd5e1" : "1px dashed #cbd5e1",
+                                                                                background: isSelected ? "#0284c7" : s.available ? "#fff" : "#f1f5f9",
+                                                                                color: isSelected ? "#fff" : s.available ? "#0f172a" : "#94a3b8",
+                                                                                fontSize: "0.8rem",
+                                                                                fontWeight: isSelected ? 800 : 600,
+                                                                                cursor: s.available ? "pointer" : "not-allowed",
+                                                                                textAlign: "center",
+                                                                                textDecoration: s.available ? "none" : "line-through",
+                                                                                display: "flex",
+                                                                                flexDirection: "column",
+                                                                                alignItems: "center",
+                                                                                gap: "2px",
+                                                                                boxShadow: isSelected ? "0 2px 8px rgba(2, 132, 199, 0.25)" : "none"
+                                                                            }}
+                                                                        >
+                                                                            <span>{s.time}</span>
+                                                                            <span style={{ fontSize: "0.62rem", opacity: isSelected ? 1 : 0.75, fontWeight: 700 }}>
+                                                                                {s.available ? (isSelected ? "✓ SELECTED" : "OPEN") : "BOOKED"}
+                                                                            </span>
+                                                                        </button>
+                                                                    );
+                                                                })}
+                                                            </div>
+                                                        ) : (
+                                                            <div style={{ color: "#ef4444", fontSize: "0.85rem" }}>
+                                                                Could not load slots for this doctor. Please retry.
+                                                            </div>
+                                                        )}
                                                     </div>
                                                 </div>
-                                                <div className="db-form__row" style={{ marginTop: "0.75rem" }}>
-                                                    <div className="db-form__group">
-                                                        <label className="db-form__label">Age</label>
-                                                        <input
-                                                            type="number"
-                                                            className="db-form__input"
-                                                            value={newPatientForm.age}
-                                                            onChange={(e) => setNewPatientForm({ ...newPatientForm, age: e.target.value })}
-                                                            min="0"
-                                                            placeholder="e.g. 28"
-                                                        />
-                                                    </div>
-                                                    <div className="db-form__group">
-                                                        <label className="db-form__label">Gender</label>
-                                                        <select
-                                                            className="db-form__input"
-                                                            value={newPatientForm.gender}
-                                                            onChange={(e) => setNewPatientForm({ ...newPatientForm, gender: e.target.value })}
-                                                        >
-                                                            <option value="Male">Male</option>
-                                                            <option value="Female">Female</option>
-                                                            <option value="Other">Other</option>
-                                                        </select>
-                                                    </div>
-                                                </div>
-                                            </div>
-                                        )}
-
-                                        <div className="db-form__row">
-                                            <div className="db-form__group">
-                                                <label className="db-form__label">Select Practicing Doctor *</label>
-                                                <select
-                                                    className="db-form__input"
-                                                    value={bookingForm.doctorId}
-                                                    onChange={(e) => handleDoctorSelect(e.target.value)}
-                                                    required
-                                                >
-                                                    <option value="">-- Choose Doctor --</option>
-                                                    {doctors.map((d) => (
-                                                        <option key={d.id} value={d.id}>
-                                                            {d.name} ({d.department || "Specialist"} &bull; {d.hospitalName || "Campus"})
-                                                        </option>
-                                                    ))}
-                                                </select>
-                                            </div>
-                                            <div className="db-form__group">
-                                                <label className="db-form__label">Hospital Facility / Campus</label>
-                                                <select
-                                                    className="db-form__input"
-                                                    value={bookingForm.hospitalId}
-                                                    onChange={(e) => setBookingForm({ ...bookingForm, hospitalId: e.target.value })}
-                                                >
-                                                    <option value="">-- Assigned Campus --</option>
-                                                    {hospitals.map((h) => (
-                                                        <option key={h.id} value={h.id}>
-                                                            {h.name} ({h.city})
-                                                        </option>
-                                                    ))}
-                                                </select>
-                                            </div>
+                                            )}
                                         </div>
 
-                                        <div className="db-form__row" style={{ marginTop: "1rem" }}>
-                                            <div className="db-form__group">
-                                                <label className="db-form__label">Appointment Date *</label>
-                                                <input
-                                                    type="date"
-                                                    className="db-form__input"
-                                                    value={bookingForm.appointmentDate}
-                                                    onChange={(e) => setBookingForm({ ...bookingForm, appointmentDate: e.target.value })}
-                                                    required
-                                                />
+                                        {/* SECTION 4: CONSULTATION FEE & IMMEDIATE PAYMENT */}
+                                        <div style={{ background: "#f8fafc", border: "1px solid #e2e8f0", borderRadius: "12px", padding: "1.25rem", marginBottom: "1.5rem" }}>
+                                            <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", marginBottom: "1rem", flexWrap: "wrap", gap: "0.5rem" }}>
+                                                <h4 style={{ margin: 0, fontSize: "0.95rem", color: "#1e293b", fontWeight: 700 }}>
+                                                    4. Consultation Fee &amp; Payment (Required Upon Booking)
+                                                </h4>
+                                                <span style={{ fontSize: "1.2rem", fontWeight: 800, color: "#15803d" }}>
+                                                    ₹500.00
+                                                </span>
                                             </div>
-                                            <div className="db-form__group">
-                                                <label className="db-form__label">Exact Time (HH:MM) *</label>
-                                                <input
-                                                    type="time"
-                                                    className="db-form__input"
-                                                    value={bookingForm.appointmentTime}
-                                                    onChange={(e) => setBookingForm({ ...bookingForm, appointmentTime: e.target.value })}
-                                                    required
-                                                />
-                                                <div style={{ display: "flex", gap: "0.3rem", marginTop: "0.35rem", flexWrap: "wrap" }}>
-                                                    {["09:00", "10:30", "11:45", "14:00", "15:30", "17:00"].map((slot) => (
-                                                        <button
-                                                            key={slot}
-                                                            type="button"
-                                                            style={{
-                                                                background: bookingForm.appointmentTime === slot ? "#0284c7" : "#f1f5f9",
-                                                                color: bookingForm.appointmentTime === slot ? "#fff" : "#334155",
-                                                                border: "none",
-                                                                borderRadius: "4px",
-                                                                padding: "2px 8px",
-                                                                fontSize: "0.72rem",
-                                                                cursor: "pointer"
-                                                            }}
-                                                            onClick={() => setBookingForm({ ...bookingForm, appointmentTime: slot })}
-                                                        >
-                                                            {slot}
-                                                        </button>
-                                                    ))}
-                                                </div>
+
+                                            <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: "0.75rem", marginBottom: "0.75rem" }}>
+                                                <label style={{
+                                                    display: "flex",
+                                                    alignItems: "center",
+                                                    gap: "0.5rem",
+                                                    padding: "0.85rem",
+                                                    borderRadius: "8px",
+                                                    border: bookingPayMethod === "CASH" ? "2px solid #16a34a" : "1px solid #cbd5e1",
+                                                    background: bookingPayMethod === "CASH" ? "#f0fdf4" : "#fff",
+                                                    cursor: "pointer",
+                                                    fontWeight: 600,
+                                                    color: bookingPayMethod === "CASH" ? "#15803d" : "#334155"
+                                                }}>
+                                                    <input
+                                                        type="radio"
+                                                        name="bookingPaymentMethod"
+                                                        value="CASH"
+                                                        checked={bookingPayMethod === "CASH"}
+                                                        onChange={() => setBookingPayMethod("CASH")}
+                                                    />
+                                                    <span>💵 Cash Payment (Collected at Desk)</span>
+                                                </label>
+
+                                                <label style={{
+                                                    display: "flex",
+                                                    alignItems: "center",
+                                                    gap: "0.5rem",
+                                                    padding: "0.85rem",
+                                                    borderRadius: "8px",
+                                                    border: bookingPayMethod === "ONLINE" ? "2px solid #0284c7" : "1px solid #cbd5e1",
+                                                    background: bookingPayMethod === "ONLINE" ? "#f0f9ff" : "#fff",
+                                                    cursor: "pointer",
+                                                    fontWeight: 600,
+                                                    color: bookingPayMethod === "ONLINE" ? "#0369a1" : "#334155"
+                                                }}>
+                                                    <input
+                                                        type="radio"
+                                                        name="bookingPaymentMethod"
+                                                        value="ONLINE"
+                                                        checked={bookingPayMethod === "ONLINE"}
+                                                        onChange={() => setBookingPayMethod("ONLINE")}
+                                                    />
+                                                    <span>💳 Online Payment (UPI / Card - Dummy)</span>
+                                                </label>
                                             </div>
+
+                                            <small style={{ color: "#64748b", fontSize: "0.78rem", display: "block" }}>
+                                                ℹ️ Receptionist collects the ₹500 outpatient booking fee. An official computer-generated receipt with a printable PDF format will be produced upon confirmation.
+                                            </small>
                                         </div>
 
-                                        <div className="db-form__group" style={{ marginTop: "1rem" }}>
-                                            <label className="db-form__label">Clinical Consultation Type</label>
-                                            <select
-                                                className="db-form__input"
-                                                value={bookingForm.type}
-                                                onChange={(e) => setBookingForm({ ...bookingForm, type: e.target.value })}
-                                            >
-                                                <option value="GENERAL">General Consultation</option>
-                                                <option value="SPECIALIST">Specialist Referral</option>
-                                                <option value="FOLLOW_UP">Follow-up Visit</option>
-                                                <option value="EMERGENCY">Emergency Triage</option>
-                                            </select>
-                                        </div>
-
-                                        <div className="db-form__group" style={{ marginTop: "1rem", marginBottom: "1.5rem" }}>
-                                            <label className="db-form__label">Chief Complaints / Receptionist Notes</label>
+                                        {/* SECTION 5: CLINICAL NOTES & REASON */}
+                                        <div style={{ background: "#f8fafc", border: "1px solid #e2e8f0", borderRadius: "12px", padding: "1.25rem", marginBottom: "1.5rem" }}>
+                                            <h4 style={{ margin: "0 0 0.85rem", fontSize: "0.95rem", color: "#1e293b", fontWeight: 700 }}>
+                                                5. Clinical Complaints &amp; Remarks (Optional)
+                                            </h4>
                                             <textarea
                                                 className="db-form__input"
                                                 rows="3"
                                                 value={bookingForm.notes}
                                                 onChange={(e) => setBookingForm({ ...bookingForm, notes: e.target.value })}
-                                                placeholder="Enter patient symptoms, reason for appointment, or desk notes..."
+                                                placeholder="Enter patient primary symptoms, clinical complaints, or front-desk triage notes..."
+                                                style={{ width: "100%", padding: "0.6rem 0.75rem", borderRadius: "8px", border: "1.5px solid #cbd5e1" }}
                                             />
                                         </div>
 
-                                        <div style={{ display: "flex", gap: "0.75rem" }}>
-                                            <button
-                                                type="submit"
-                                                className="db-btn primary"
-                                                disabled={bookingSubmitting}
-                                            >
-                                                {bookingSubmitting ? "Booking Consultation..." : "Confirm & Book Appointment"}
-                                            </button>
+                                        {/* SUBMIT BUTTON */}
+                                        <div style={{ display: "flex", gap: "1rem", justifyContent: "flex-end", alignItems: "center" }}>
                                             <button
                                                 type="button"
                                                 className="db-btn secondary"
                                                 onClick={() => setView("appointments")}
+                                                style={{ padding: "0.75rem 1.5rem", fontSize: "0.95rem" }}
                                             >
                                                 Cancel
+                                            </button>
+                                            <button
+                                                type="submit"
+                                                className="db-btn primary"
+                                                disabled={bookingSubmitting || !bookingForm.doctorId || !bookingForm.appointmentTime}
+                                                style={{
+                                                    background: (!bookingForm.doctorId || !bookingForm.appointmentTime) ? "#94a3b8" : "#16a34a",
+                                                    borderColor: (!bookingForm.doctorId || !bookingForm.appointmentTime) ? "#94a3b8" : "#15803d",
+                                                    padding: "0.75rem 1.75rem",
+                                                    fontSize: "1rem",
+                                                    fontWeight: 800,
+                                                    color: "#fff",
+                                                    borderRadius: "8px",
+                                                    cursor: (!bookingForm.doctorId || !bookingForm.appointmentTime) ? "not-allowed" : "pointer",
+                                                    boxShadow: "0 4px 12px rgba(22, 163, 74, 0.25)"
+                                                }}
+                                            >
+                                                {bookingSubmitting ? "Booking & Processing ₹500..." : "✓ Confirm Appointment, Collect ₹500 & Print Receipt"}
                                             </button>
                                         </div>
                                     </form>

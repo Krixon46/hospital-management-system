@@ -24,19 +24,28 @@ public class ReceptionistController {
     private final HospitalService hospitalService;
     private final com.hospital.backend.service.ReportService reportService;
     private final AmbulanceRepository ambulanceRepository;
+    private final com.hospital.backend.service.FollowUpService followUpService;
+    private final com.hospital.backend.service.BillingService billingService;
+    private final com.hospital.backend.service.SlotService slotService;
 
     public ReceptionistController(AppointmentService appointmentService,
                                   PatientService patientService,
                                   DoctorService doctorService,
                                   HospitalService hospitalService,
                                   com.hospital.backend.service.ReportService reportService,
-                                  AmbulanceRepository ambulanceRepository) {
+                                  AmbulanceRepository ambulanceRepository,
+                                  com.hospital.backend.service.FollowUpService followUpService,
+                                  com.hospital.backend.service.BillingService billingService,
+                                  com.hospital.backend.service.SlotService slotService) {
         this.appointmentService = appointmentService;
         this.patientService = patientService;
         this.doctorService = doctorService;
         this.hospitalService = hospitalService;
         this.reportService = reportService;
         this.ambulanceRepository = ambulanceRepository;
+        this.followUpService = followUpService;
+        this.billingService = billingService;
+        this.slotService = slotService;
     }
 
     @GetMapping("/appointments")
@@ -127,5 +136,64 @@ public class ReceptionistController {
     @GetMapping("/hospitals")
     public ResponseEntity<List<HospitalResponse>> listHospitals() {
         return ResponseEntity.ok(hospitalService.getAllHospitals());
+    }
+
+    // Follow-up requests
+    @GetMapping("/follow-up-requests")
+    public ResponseEntity<List<FollowUpRequestDTO>> listFollowUpRequests() {
+        return ResponseEntity.ok(followUpService.getAllRequests());
+    }
+
+    @PutMapping("/follow-up-requests/{id}/approve")
+    public ResponseEntity<FollowUpRequestDTO> approveFollowUpRequest(
+            @PathVariable Long id,
+            @RequestBody Map<String, String> body) {
+        String approvedTime = body.get("approvedTime");
+        String notes = body.get("receptionistNotes");
+        return ResponseEntity.ok(followUpService.approveFollowUp(id, approvedTime, notes));
+    }
+
+    @PutMapping("/follow-up-requests/{id}/reject")
+    public ResponseEntity<FollowUpRequestDTO> rejectFollowUpRequest(
+            @PathVariable Long id,
+            @RequestBody(required = false) Map<String, String> body) {
+        String notes = body != null ? body.get("receptionistNotes") : null;
+        return ResponseEntity.ok(followUpService.rejectFollowUp(id, notes));
+    }
+
+    // Move to end of queue for this block
+    @PutMapping("/appointments/{id}/move-to-end")
+    public ResponseEntity<AppointmentResponse> moveToEndOfQueue(@PathVariable Long id) {
+        return ResponseEntity.ok(appointmentService.moveToEndOfQueue(id));
+    }
+
+    // 15-minute slot lookup
+    @GetMapping("/doctors/{doctorId}/slots")
+    public ResponseEntity<AvailableSlotsResponse> getDoctorSlots(
+            @PathVariable Long doctorId,
+            @RequestParam(name = "date", required = false) String dateStr) {
+        java.time.LocalDate date = (dateStr != null && !dateStr.isBlank())
+                ? java.time.LocalDate.parse(dateStr)
+                : java.time.LocalDate.now();
+        return ResponseEntity.ok(slotService.getAvailableSlots(doctorId, date));
+    }
+
+    // Billing & Payment (Fee Rs 500)
+    @PostMapping("/appointments/{id}/bill")
+    public ResponseEntity<BillResponse> createOrPayBill(
+            @PathVariable Long id,
+            @RequestBody(required = false) Map<String, String> body) {
+        String paymentMethod = body != null ? body.get("paymentMethod") : "CASH";
+        return ResponseEntity.ok(billingService.createOrUpdateBill(id, paymentMethod));
+    }
+
+    @GetMapping("/appointments/{id}/bill")
+    public ResponseEntity<BillResponse> getAppointmentBill(@PathVariable Long id) {
+        return ResponseEntity.ok(billingService.getBillForAppointment(id));
+    }
+
+    @GetMapping(value = "/bills/{billId}/receipt", produces = "text/html")
+    public ResponseEntity<String> getReceiptHtml(@PathVariable Long billId) {
+        return ResponseEntity.ok(billingService.generateReceiptHtml(billId));
     }
 }

@@ -14,6 +14,20 @@ export default function PatientDashboard({ user, onLogout }) {
     const [profilePic, setProfilePic] = useState(null);
     const [selectedReport, setSelectedReport] = useState(null);
     const fileRef = useRef(null);
+    const [checkingInId, setCheckingInId] = useState(null);
+
+    async function handleCheckIn(apptId) {
+        setCheckingInId(apptId);
+        setError("");
+        try {
+            await api.patientCheckIn(apptId);
+            await load();
+        } catch (err) {
+            setError(err.message || "Failed to check in for consultation.");
+        } finally {
+            setCheckingInId(null);
+        }
+    }
 
     async function load() {
         setError("");
@@ -87,7 +101,12 @@ export default function PatientDashboard({ user, onLogout }) {
                         </label>
                     </div>
                     <p className="db-sidebar__name">{displayName}</p>
-                    <p className="db-sidebar__role">Patient</p>
+                    <div style={{ display: "flex", alignItems: "center", gap: "0.35rem", justifyContent: "center", marginTop: "0.25rem" }}>
+                        <span className="db-sidebar__role" style={{ margin: 0 }}>Patient</span>
+                        <span style={{ background: "#eff6ff", color: "#1d4ed8", padding: "1px 6px", borderRadius: "4px", fontSize: "0.75rem", fontWeight: 700, border: "1px solid #bfdbfe", letterSpacing: "0.5px" }}>
+                            {profile?.patientSerialId || `PT-${String(profile?.id || 1).padStart(4, "0")}`}
+                        </span>
+                    </div>
                 </div>
 
                 <nav className="db-sidebar__nav">
@@ -145,6 +164,15 @@ export default function PatientDashboard({ user, onLogout }) {
                                         <h2 className="db-card__title">Personal &amp; Medical Information</h2>
                                     </div>
                                     <div className="db-profile-grid">
+                                        <div className="db-profile-item" style={{ gridColumn: "1 / -1", background: "#f0f9ff", border: "1.5px solid #bae6fd", padding: "1rem", borderRadius: "8px" }}>
+                                            <strong style={{ color: "#0369a1", fontSize: "0.85rem", textTransform: "uppercase" }}>Official Hospital Patient ID</strong>
+                                            <span style={{ fontSize: "1.35rem", fontWeight: 800, color: "#0284c7", letterSpacing: "1px", display: "block", marginTop: "0.25rem" }}>
+                                                {profile.patientSerialId || `PT-${String(profile.id).padStart(4, "0")}`}
+                                            </span>
+                                            <span style={{ fontSize: "0.75rem", color: "#64748b" }}>
+                                                Serial Patient Identification Number assigned upon hospital registry.
+                                            </span>
+                                        </div>
                                         <div className="db-profile-item">
                                             <strong>Full Name</strong>
                                             <span>{profile.name}</span>
@@ -203,6 +231,7 @@ export default function PatientDashboard({ user, onLogout }) {
                                                         <th>Date</th>
                                                         <th>Time</th>
                                                         <th>Status</th>
+                                                        <th>Queue Check-In</th>
                                                     </tr>
                                                 </thead>
                                                 <tbody>
@@ -220,6 +249,35 @@ export default function PatientDashboard({ user, onLogout }) {
                                                                 <span className={`db-badge ${a.status?.toLowerCase()}`}>
                                                                     {a.status}
                                                                 </span>
+                                                            </td>
+                                                            <td>
+                                                                {a.checkedIn ? (
+                                                                    <span style={{
+                                                                        display: "inline-flex",
+                                                                        alignItems: "center",
+                                                                        gap: "4px",
+                                                                        padding: "4px 10px",
+                                                                        borderRadius: "9999px",
+                                                                        background: "#ecfdf5",
+                                                                        color: "#047857",
+                                                                        fontWeight: 800,
+                                                                        fontSize: "0.8rem",
+                                                                        border: "1.5px solid #a7f3d0"
+                                                                    }}>
+                                                                        ✅ In Queue &bull; Token #{a.queuePosition}
+                                                                    </span>
+                                                                ) : a.status === "COMPLETED" || a.status === "CANCELLED" ? (
+                                                                    <span style={{ color: "#94a3b8", fontSize: "0.8rem" }}>—</span>
+                                                                ) : (
+                                                                    <button
+                                                                        className="db-btn sm primary"
+                                                                        style={{ background: "#0284c7", borderColor: "#0284c7", fontSize: "0.78rem" }}
+                                                                        onClick={() => handleCheckIn(a.id)}
+                                                                        disabled={checkingInId === a.id}
+                                                                    >
+                                                                        {checkingInId === a.id ? "Checking in..." : "Check In (FIFO Queue)"}
+                                                                    </button>
+                                                                )}
                                                             </td>
                                                         </tr>
                                                     ))}

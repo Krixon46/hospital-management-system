@@ -110,4 +110,23 @@ public class DoctorSearchResponse {
     public void setProfilePicUrl(String profilePicUrl) {
         this.profilePicUrl = profilePicUrl;
     }
+
+    private String shiftBlock;
+    private String workingDays;
+
+    public String getShiftBlock() {
+        return shiftBlock;
+    }
+
+    public void setShiftBlock(String shiftBlock) {
+        this.shiftBlock = shiftBlock;
+    }
+
+    public String getWorkingDays() {
+        return workingDays;
+    }
+
+    public void setWorkingDays(String workingDays) {
+        this.workingDays = workingDays;
+    }
 }

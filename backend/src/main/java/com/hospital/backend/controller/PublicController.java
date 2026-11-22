@@ -19,15 +19,18 @@ public class PublicController {
     private final HospitalService hospitalService;
     private final ServiceCategoryService serviceCategoryService;
     private final EmergencyService emergencyService;
+    private final com.hospital.backend.service.SlotService slotService;
 
     public PublicController(DoctorService doctorService,
                             HospitalService hospitalService,
                             ServiceCategoryService serviceCategoryService,
-                            EmergencyService emergencyService) {
+                            EmergencyService emergencyService,
+                            com.hospital.backend.service.SlotService slotService) {
         this.doctorService = doctorService;
         this.hospitalService = hospitalService;
         this.serviceCategoryService = serviceCategoryService;
         this.emergencyService = emergencyService;
+        this.slotService = slotService;
     }
 
     @GetMapping("/doctors")
@@ -63,5 +66,15 @@ public class PublicController {
     public ResponseEntity<EmergencyResponseDTO> submitEmergency(
             @Valid @RequestBody EmergencyRequestDTO request) {
         return ResponseEntity.ok(emergencyService.dispatchAmbulance(request));
+    }
+
+    @GetMapping("/doctors/{doctorId}/slots")
+    public ResponseEntity<AvailableSlotsResponse> getDoctorSlots(
+            @PathVariable Long doctorId,
+            @RequestParam(name = "date", required = false) String dateStr) {
+        java.time.LocalDate date = (dateStr != null && !dateStr.isBlank())
+                ? java.time.LocalDate.parse(dateStr)
+                : java.time.LocalDate.now();
+        return ResponseEntity.ok(slotService.getAvailableSlots(doctorId, date));
     }
 }

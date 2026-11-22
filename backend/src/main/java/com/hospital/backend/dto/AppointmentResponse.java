@@ -167,4 +167,21 @@ public class AppointmentResponse {
     public void setAmbulanceNumber(String ambulanceNumber) {
         this.ambulanceNumber = ambulanceNumber;
     }
+
+    private Integer queuePosition;
+    private Boolean checkedIn;
+    private java.time.LocalDateTime checkInTime;
+    private String patientSerialId;
+
+    public Integer getQueuePosition() { return queuePosition; }
+    public void setQueuePosition(Integer queuePosition) { this.queuePosition = queuePosition; }
+
+    public Boolean getCheckedIn() { return checkedIn != null && checkedIn; }
+    public void setCheckedIn(Boolean checkedIn) { this.checkedIn = checkedIn; }
+
+    public java.time.LocalDateTime getCheckInTime() { return checkInTime; }
+    public void setCheckInTime(java.time.LocalDateTime checkInTime) { this.checkInTime = checkInTime; }
+
+    public String getPatientSerialId() { return patientSerialId; }
+    public void setPatientSerialId(String patientSerialId) { this.patientSerialId = patientSerialId; }
 }

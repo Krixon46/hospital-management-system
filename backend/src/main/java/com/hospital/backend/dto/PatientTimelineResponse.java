@@ -13,6 +13,7 @@ public class PatientTimelineResponse {
     private Integer patientAge;
     private String patientGender;
     private LocalDate registrationDate;
+    private String patientSerialId;
     private List<TimelineEntry> appointments;
 
     public PatientTimelineResponse() {}
@@ -50,6 +51,9 @@ public class PatientTimelineResponse {
 
     public LocalDate getRegistrationDate() { return registrationDate; }
     public void setRegistrationDate(LocalDate registrationDate) { this.registrationDate = registrationDate; }
+
+    public String getPatientSerialId() { return patientSerialId; }
+    public void setPatientSerialId(String patientSerialId) { this.patientSerialId = patientSerialId; }
 
     public List<TimelineEntry> getAppointments() { return appointments; }
     public void setAppointments(List<TimelineEntry> appointments) { this.appointments = appointments; }

@@ -40,6 +40,107 @@ export default function DoctorDashboard({ user, onLogout }) {
     const [drillAppts, setDrillAppts] = useState([]);
     const [drillLoading, setDrillLoading] = useState(false);
 
+    // Patient Timeline modal state for Doctor
+    const [patientTimelineData, setPatientTimelineData] = useState(null);
+    const [timelineLoading, setTimelineLoading] = useState(false);
+
+    async function handleViewPatientTimeline(patientId) {
+        setTimelineLoading(true);
+        setError("");
+        try {
+            const data = await api.getDoctorPatientTimeline(patientId);
+            setPatientTimelineData(data);
+        } catch (err) {
+            setError(err.message || "Failed to load patient medical timeline.");
+        } finally {
+            setTimelineLoading(false);
+        }
+    }
+
+    // Schedule request state
+    const [scheduleRequests, setScheduleRequests] = useState([]);
+    const [schedForm, setSchedForm] = useState({
+        requestedWorkingDays: "MON,TUE,WED,THU,FRI,SAT",
+        requestedShiftBlock: "MORNING",
+        reason: ""
+    });
+    const [submittingSched, setSubmittingSched] = useState(false);
+
+    // FIFO Queue state
+    const [todayQueue, setTodayQueue] = useState([]);
+    const [queueLoading, setQueueLoading] = useState(false);
+
+    // Follow-up request modal state
+    const [followUpModalAppt, setFollowUpModalAppt] = useState(null);
+    const [followUpForm, setFollowUpForm] = useState({
+        preferredDate: new Date(Date.now() + 7 * 86400000).toISOString().split("T")[0],
+        reason: ""
+    });
+    const [submittingFollowUp, setSubmittingFollowUp] = useState(false);
+    const [myFollowUpRequests, setMyFollowUpRequests] = useState([]);
+
+    async function loadSchedule() {
+        try {
+            const reqs = await api.getDoctorScheduleRequests();
+            setScheduleRequests(Array.isArray(reqs) ? reqs : []);
+        } catch {}
+    }
+
+    async function loadQueue() {
+        setQueueLoading(true);
+        try {
+            const q = await api.getDoctorQueue();
+            setTodayQueue(Array.isArray(q) ? q : []);
+        } catch {}
+        finally { setQueueLoading(false); }
+    }
+
+    async function loadFollowUps() {
+        try {
+            const list = await api.getDoctorFollowUpRequests();
+            setMyFollowUpRequests(Array.isArray(list) ? list : []);
+        } catch {}
+    }
+
+    async function handleScheduleSubmit(e) {
+        e.preventDefault();
+        setSubmittingSched(true);
+        setError("");
+        try {
+            await api.submitDoctorScheduleRequest(schedForm);
+            setSuccessMsg("Schedule change request submitted to Admin for review.");
+            setTimeout(() => setSuccessMsg(""), 3500);
+            loadSchedule();
+            setSchedForm(prev => ({ ...prev, reason: "" }));
+        } catch (err) {
+            setError(err.message || "Failed to submit schedule change request.");
+        } finally {
+            setSubmittingSched(false);
+        }
+    }
+
+    async function handleFollowUpSubmit(e) {
+        e.preventDefault();
+        if (!followUpModalAppt) return;
+        setSubmittingFollowUp(true);
+        setError("");
+        try {
+            await api.submitFollowUpRequest({
+                patientUserId: followUpModalAppt.patientId,
+                preferredDate: followUpForm.preferredDate,
+                reason: followUpForm.reason
+            });
+            setSuccessMsg("Follow-up appointment requested to Receptionist! Receptionist will assign preferred time slot.");
+            setTimeout(() => setSuccessMsg(""), 3500);
+            setFollowUpModalAppt(null);
+            loadFollowUps();
+        } catch (err) {
+            setError(err.message || "Failed to request follow-up.");
+        } finally {
+            setSubmittingFollowUp(false);
+        }
+    }
+
     async function load() {
         setError("");
         try {
@@ -72,6 +173,9 @@ export default function DoctorDashboard({ user, onLogout }) {
         setExpandedApptId(null);
         setApptReport(null);
         setDrillPatientId(null);
+        if (v === "schedule") loadSchedule();
+        if (v === "queue") loadQueue();
+        if (v === "appointments") loadFollowUps();
         if (v !== "profile") load();
     }
 
@@ -178,8 +282,10 @@ export default function DoctorDashboard({ user, onLogout }) {
 
     const navItems = [
         { key: "dashboard", label: "Dashboard", icon: "📊" },
+        { key: "queue", label: "FIFO Live Queue", icon: "👥" },
         { key: "appointments", label: "Appointments", icon: "📅" },
         { key: "patients", label: "Patients", icon: "🏥" },
+        { key: "schedule", label: "Schedule & Shifts", icon: "🗓️" },
         { key: "profile", label: "Profile", icon: "👤" },
     ];
 
@@ -474,6 +580,18 @@ export default function DoctorDashboard({ user, onLogout }) {
                                                     {profile.hospitalName || "Not assigned &mdash; select below"}
                                                 </span>
                                             </div>
+                                            <div className="db-profile-item">
+                                                <strong>Assigned Shift Block</strong>
+                                                <span style={{color: "#059669", fontWeight: 800}}>
+                                                    {profile.shiftBlock === "EVENING" ? "Evening Block (5:00 PM – 8:00 PM)" : "Morning Block (10:00 AM – 2:00 PM)"}
+                                                </span>
+                                            </div>
+                                            <div className="db-profile-item">
+                                                <strong>Assigned Working Days</strong>
+                                                <span style={{fontWeight: 700, color: "#1e293b"}}>
+                                                    {profile.workingDays || "MON,TUE,WED,THU,FRI,SAT (Mon–Sat)"}
+                                                </span>
+                                            </div>
                                             {profile.hospitalAddress && (
                                                 <div className="db-profile-item">
                                                     <strong>Campus Location &amp; City</strong>
@@ -576,7 +694,7 @@ export default function DoctorDashboard({ user, onLogout }) {
                                                     </tr>
                                                 </thead>
                                                 <tbody>
-                                                    {appointments.map(a => (
+                                                    {appointments.filter(a => a.status === "SCHEDULED" || a.status === "CONFIRMED").map(a => (
                                                         <React.Fragment key={a.id}>
                                                             <tr className="clickable"
                                                                 onClick={() => toggleAppointmentExpand(a)}>
@@ -725,10 +843,17 @@ export default function DoctorDashboard({ user, onLogout }) {
 
                                                                             {/* Patient history drill-down */}
                                                                             <div style={{marginTop: "1rem", paddingTop: "0.75rem", borderTop: "1px solid var(--db-border)"}}>
-                                                                                <button className="db-btn sm outline"
-                                                                                    onClick={() => handleDrillDown(a.patientId || a.id)}>
-                                                                                    View all appointments with {a.patientName}
-                                                                                </button>
+                                                                                <div style={{ display: "flex", gap: "0.5rem", flexWrap: "wrap", alignItems: "center" }}>
+                                                                                    <button className="db-btn sm outline"
+                                                                                        onClick={() => handleDrillDown(a.patientId || a.id)}>
+                                                                                        View all appointments with {a.patientName}
+                                                                                    </button>
+                                                                                    <button className="db-btn sm primary"
+                                                                                        style={{ background: "#0284c7", borderColor: "#0284c7", color: "#fff" }}
+                                                                                        onClick={() => setFollowUpModalAppt(a)}>
+                                                                                        🔄 Request Future Visit (Follow-Up)
+                                                                                    </button>
+                                                                                </div>
                                                                             </div>
                                                                         </div>
                                                                     </td>
@@ -756,17 +881,41 @@ export default function DoctorDashboard({ user, onLogout }) {
                                             <table className="db-table">
                                                 <thead>
                                                     <tr>
-                                                        <th>Name</th>
+                                                        <th>PATIENT ID</th>
+                                                        <th>Patient Name</th>
+                                                        <th>Email</th>
                                                         <th>Age / Gender</th>
                                                         <th>Treatment Start</th>
+                                                        <th>Action</th>
                                                     </tr>
                                                 </thead>
                                                 <tbody>
                                                     {patients.map(p => (
-                                                        <tr key={p.id}>
-                                                            <td style={{fontWeight: 600}}>{p.name}</td>
+                                                        <tr key={p.id} style={{ cursor: "pointer" }} onClick={() => handleViewPatientTimeline(p.id)}>
+                                                            <td>
+                                                                <span style={{ background: "#eff6ff", color: "#1d4ed8", padding: "3px 8px", borderRadius: "4px", fontSize: "0.78rem", fontWeight: 800, border: "1px solid #bfdbfe" }}>
+                                                                    {p.patientSerialId || `PT-${String(p.id).padStart(4, "0")}`}
+                                                                </span>
+                                                            </td>
+                                                            <td>
+                                                                <div style={{ fontWeight: 700, color: "#0284c7" }}>{p.name}</div>
+                                                            </td>
+                                                            <td style={{ color: "#64748b", fontSize: "0.85rem" }}>{p.email}</td>
                                                             <td>{p.age ? `${p.age} Yrs` : "34 Yrs"} &bull; {p.gender || "Male"}</td>
-                                                            <td>{p.treatmentStartDate || "\u2014"}</td>
+                                                            <td>{p.treatmentStartDate || "—"}</td>
+                                                            <td>
+                                                                <button
+                                                                    type="button"
+                                                                    className="db-btn sm primary"
+                                                                    style={{ background: "#0284c7", borderColor: "#0284c7", fontSize: "0.78rem", padding: "4px 10px" }}
+                                                                    onClick={(e) => {
+                                                                        e.stopPropagation();
+                                                                        handleViewPatientTimeline(p.id);
+                                                                    }}
+                                                                >
+                                                                    📋 View Medical Timeline &amp; Reports
+                                                                </button>
+                                                            </td>
                                                         </tr>
                                                     ))}
                                                 </tbody>
@@ -779,6 +928,89 @@ export default function DoctorDashboard({ user, onLogout }) {
                     )}
                 </div>
             </div>
+
+            {/* Follow-up Visit Request Modal (Doctor to Receptionist) */}
+            {followUpModalAppt && (
+                <div style={{
+                    position: "fixed",
+                    inset: 0,
+                    backgroundColor: "rgba(15, 23, 42, 0.65)",
+                    backdropFilter: "blur(4px)",
+                    display: "flex",
+                    alignItems: "center",
+                    justifyContent: "center",
+                    zIndex: 1000,
+                    padding: "1rem"
+                }}>
+                    <div style={{
+                        background: "#fff",
+                        borderRadius: "12px",
+                        maxWidth: "500px",
+                        width: "100%",
+                        padding: "1.5rem",
+                        boxShadow: "0 20px 25px -5px rgba(0, 0, 0, 0.1)"
+                    }}>
+                        <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", marginBottom: "1rem" }}>
+                            <h3 style={{ margin: 0, fontSize: "1.1rem", color: "#0f172a" }}>
+                                🔄 Request Follow-Up Appointment
+                            </h3>
+                            <button
+                                onClick={() => setFollowUpModalAppt(null)}
+                                style={{ background: "none", border: "none", fontSize: "1.2rem", cursor: "pointer", color: "#94a3b8" }}
+                            >
+                                ✕
+                            </button>
+                        </div>
+                        <p style={{ margin: "0 0 1rem", fontSize: "0.85rem", color: "#64748b" }}>
+                            Request a follow-up consultation for <strong>{followUpModalAppt.patientName}</strong>. The front-desk receptionist will assign the preferred 15-minute slot on this date.
+                        </p>
+                        <form onSubmit={handleFollowUpSubmit} style={{ display: "flex", flexDirection: "column", gap: "1rem" }}>
+                            <div>
+                                <label style={{ display: "block", fontSize: "0.82rem", fontWeight: 600, marginBottom: "0.3rem" }}>
+                                    Preferred Future Date *
+                                </label>
+                                <input
+                                    type="date"
+                                    min={new Date().toISOString().split("T")[0]}
+                                    value={followUpForm.preferredDate}
+                                    onChange={e => setFollowUpForm({ ...followUpForm, preferredDate: e.target.value })}
+                                    style={{ width: "100%", padding: "0.5rem 0.75rem", borderRadius: "6px", border: "1px solid #cbd5e1" }}
+                                    required
+                                />
+                            </div>
+                            <div>
+                                <label style={{ display: "block", fontSize: "0.82rem", fontWeight: 600, marginBottom: "0.3rem" }}>
+                                    Clinical Reason for Follow-Up *
+                                </label>
+                                <textarea
+                                    rows={3}
+                                    value={followUpForm.reason}
+                                    onChange={e => setFollowUpForm({ ...followUpForm, reason: e.target.value })}
+                                    placeholder="e.g. Review blood pressure response after 1 week of medication; check ECG improvement..."
+                                    style={{ width: "100%", padding: "0.5rem 0.75rem", borderRadius: "6px", border: "1px solid #cbd5e1" }}
+                                    required
+                                />
+                            </div>
+                            <div style={{ display: "flex", justifyContent: "flex-end", gap: "0.5rem", marginTop: "0.5rem" }}>
+                                <button
+                                    type="button"
+                                    className="db-btn secondary"
+                                    onClick={() => setFollowUpModalAppt(null)}
+                                >
+                                    Cancel
+                                </button>
+                                <button
+                                    type="submit"
+                                    className="db-btn primary"
+                                    disabled={submittingFollowUp}
+                                >
+                                    {submittingFollowUp ? "Submitting..." : "Send Request to Receptionist"}
+                                </button>
+                            </div>
+                        </form>
+                    </div>
+                </div>
+            )}
 
             {/* Official Report Modal Preview */}
             {previewReport && (

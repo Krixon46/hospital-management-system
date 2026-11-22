@@ -16,6 +16,14 @@ public class Doctor {
 
     private String signatureUrl;
 
+    // Working days: comma-separated e.g. "MON,TUE,WED,THU,FRI,SAT"
+    @Column(length = 100)
+    private String workingDays = "MON,TUE,WED,THU,FRI,SAT";
+
+    // Shift block: "MORNING" (10:00-14:00) or "EVENING" (17:00-20:00)
+    @Column(length = 20)
+    private String shiftBlock = "MORNING";
+
     @ManyToOne
     private Hospital hospital;
 
@@ -63,6 +71,22 @@ public class Doctor {
 
     public void setSignatureUrl(String signatureUrl) {
         this.signatureUrl = signatureUrl;
+    }
+
+    public String getWorkingDays() {
+        return workingDays != null ? workingDays : "MON,TUE,WED,THU,FRI,SAT";
+    }
+
+    public void setWorkingDays(String workingDays) {
+        this.workingDays = workingDays;
+    }
+
+    public String getShiftBlock() {
+        return shiftBlock != null ? shiftBlock : "MORNING";
+    }
+
+    public void setShiftBlock(String shiftBlock) {
+        this.shiftBlock = shiftBlock;
     }
 
     public Hospital getHospital() {

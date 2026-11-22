@@ -159,6 +159,8 @@ public class DataInitializer {
                     doctor.setDegree("MD");
                     doctor.setYearsOfExperience(10);
                     doctor.setHospital(hCentral);
+                    doctor.setWorkingDays("MON,TUE,WED,THU,FRI,SAT");
+                    doctor.setShiftBlock("MORNING");
                     doctorRepository.save(doctor);
                     System.out.println("Seed doctor profile created");
                 });
@@ -173,10 +175,22 @@ public class DataInitializer {
                 createSampleDoctor(userRepository, doctorRepository, passwordEncoder,
                         "Dr. Vikram Roy", "vikram.roy@hospital.com", "General Physician", "MBBS, MD", 15, hCentral);
             } else {
-                // If existing doctor doesn't have a hospital assigned, assign hCentral
+                // If existing doctor doesn't have a hospital assigned or working days, assign defaults
                 doctorRepository.findAll().forEach(d -> {
+                    boolean changed = false;
                     if (d.getHospital() == null && hCentral != null) {
                         d.setHospital(hCentral);
+                        changed = true;
+                    }
+                    if (d.getWorkingDays() == null) {
+                        d.setWorkingDays("MON,TUE,WED,THU,FRI,SAT");
+                        changed = true;
+                    }
+                    if (d.getShiftBlock() == null) {
+                        d.setShiftBlock("MORNING");
+                        changed = true;
+                    }
+                    if (changed) {
                         doctorRepository.save(d);
                     }
                 });
@@ -187,6 +201,7 @@ public class DataInitializer {
                 userRepository.findByEmail("patient@gmail.com").ifPresent(patientUser -> {
                     Patient patient = new Patient();
                     patient.setUser(patientUser);
+                    patient.setPatientSerialId("PT-0001");
                     patient.setMedicalIssue("Chest pain and shortness of breath");
                     patient.setTreatmentStartDate(LocalDate.of(2026, 9, 1));
                     patient.setAge(34);
@@ -195,13 +210,23 @@ public class DataInitializer {
                     System.out.println("Seed patient profile created");
                 });
             } else {
-                patientRepository.findAll().forEach(p -> {
+                List<Patient> allPatients = patientRepository.findAll();
+                for (int i = 0; i < allPatients.size(); i++) {
+                    Patient p = allPatients.get(i);
+                    boolean changed = false;
+                    if (p.getPatientSerialId() == null) {
+                        p.setPatientSerialId("PT-" + String.format("%04d", i + 1));
+                        changed = true;
+                    }
                     if (p.getAge() == null) {
                         p.setAge(34);
                         p.setGender("Male");
+                        changed = true;
+                    }
+                    if (changed) {
                         patientRepository.save(p);
                     }
-                });
+                }
             }
 
             // 5. Seed Inventory Manager
@@ -318,6 +343,8 @@ public class DataInitializer {
             d.setDegree(degree);
             d.setYearsOfExperience(exp);
             d.setHospital(hospital);
+            d.setWorkingDays("MON,TUE,WED,THU,FRI,SAT");
+            d.setShiftBlock("MORNING");
             doctorRepository.save(d);
         }
     }

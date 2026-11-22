@@ -34,6 +34,9 @@ public class DoctorController {
     private final FileUploadService fileUploadService;
     private final DoctorRepository doctorRepository;
     private final UserRepository userRepository;
+    private final DoctorScheduleService doctorScheduleService;
+    private final FollowUpService followUpService;
+    private final SlotService slotService;
 
     public DoctorController(PatientService patientService,
                             DoctorService doctorService,
@@ -41,7 +44,10 @@ public class DoctorController {
                             ReportService reportService,
                             FileUploadService fileUploadService,
                             DoctorRepository doctorRepository,
-                            UserRepository userRepository) {
+                            UserRepository userRepository,
+                            DoctorScheduleService doctorScheduleService,
+                            FollowUpService followUpService,
+                            SlotService slotService) {
         this.patientService = patientService;
         this.doctorService = doctorService;
         this.appointmentService = appointmentService;
@@ -49,6 +55,9 @@ public class DoctorController {
         this.fileUploadService = fileUploadService;
         this.doctorRepository = doctorRepository;
         this.userRepository = userRepository;
+        this.doctorScheduleService = doctorScheduleService;
+        this.followUpService = followUpService;
+        this.slotService = slotService;
     }
 
     @GetMapping("/me")
@@ -76,6 +85,12 @@ public class DoctorController {
         String email = currentUserEmail();
         return ResponseEntity.ok(
                 appointmentService.getAppointmentsForDoctorAndPatient(email, patientId));
+    }
+
+    @GetMapping("/patients/{patientId}/timeline")
+    public ResponseEntity<com.hospital.backend.dto.PatientTimelineResponse> patientTimeline(
+            @PathVariable Long patientId) {
+        return ResponseEntity.ok(appointmentService.getPatientTimeline(patientId));
     }
 
     @PostMapping("/reports")
@@ -137,6 +152,69 @@ public class DoctorController {
         doctor.setSignatureUrl(url);
         doctorRepository.save(doctor);
         return ResponseEntity.ok(Map.of("url", url));
+    }
+
+    @PostMapping("/schedule-request")
+    public ResponseEntity<com.hospital.backend.dto.DoctorScheduleRequestDTO> submitScheduleRequest(
+            @RequestBody Map<String, String> body) {
+        String email = currentUserEmail();
+        String requestedWorkingDays = body.get("requestedWorkingDays");
+        String requestedShiftBlock = body.get("requestedShiftBlock");
+        String reason = body.get("reason");
+        return ResponseEntity.status(HttpStatus.CREATED).body(
+                doctorScheduleService.submitRequest(email, requestedWorkingDays, requestedShiftBlock, reason));
+    }
+
+    @GetMapping("/schedule-requests")
+    public ResponseEntity<List<com.hospital.backend.dto.DoctorScheduleRequestDTO>> getMyScheduleRequests() {
+        String email = currentUserEmail();
+        return ResponseEntity.ok(doctorScheduleService.getRequestsForDoctor(email));
+    }
+
+    @PostMapping("/follow-up-requests")
+    public ResponseEntity<com.hospital.backend.dto.FollowUpRequestDTO> createFollowUpRequest(
+            @RequestBody Map<String, Object> body) {
+        String email = currentUserEmail();
+        Long patientUserId = body.get("patientUserId") != null ? Long.valueOf(body.get("patientUserId").toString()) : null;
+        if (patientUserId == null && body.get("patientId") != null) {
+            patientUserId = Long.valueOf(body.get("patientId").toString());
+        }
+        java.time.LocalDate preferredDate = body.get("preferredDate") != null
+                ? java.time.LocalDate.parse(body.get("preferredDate").toString())
+                : java.time.LocalDate.now().plusDays(7);
+        String reason = (String) body.get("reason");
+        return ResponseEntity.status(HttpStatus.CREATED).body(
+                followUpService.createFollowUpRequest(email, patientUserId, preferredDate, reason));
+    }
+
+    @GetMapping("/follow-up-requests")
+    public ResponseEntity<List<com.hospital.backend.dto.FollowUpRequestDTO>> getMyFollowUpRequests() {
+        String email = currentUserEmail();
+        return ResponseEntity.ok(followUpService.getRequestsForDoctor(email));
+    }
+
+    @GetMapping("/queue")
+    public ResponseEntity<List<AppointmentResponse>> getTodayQueue(
+            @RequestParam(name = "date", required = false) String dateStr) {
+        String email = currentUserEmail();
+        Doctor doctor = doctorRepository.findByUser_Email(email)
+                .orElseThrow(() -> new NotFoundException("Doctor not found"));
+        java.time.LocalDate date = (dateStr != null && !dateStr.isBlank())
+                ? java.time.LocalDate.parse(dateStr)
+                : java.time.LocalDate.now();
+        return ResponseEntity.ok(appointmentService.getCheckedInQueue(doctor.getId(), date));
+    }
+
+    @GetMapping("/slots")
+    public ResponseEntity<com.hospital.backend.dto.AvailableSlotsResponse> getMySlots(
+            @RequestParam(name = "date", required = false) String dateStr) {
+        String email = currentUserEmail();
+        Doctor doctor = doctorRepository.findByUser_Email(email)
+                .orElseThrow(() -> new NotFoundException("Doctor not found"));
+        java.time.LocalDate date = (dateStr != null && !dateStr.isBlank())
+                ? java.time.LocalDate.parse(dateStr)
+                : java.time.LocalDate.now();
+        return ResponseEntity.ok(slotService.getAvailableSlots(doctor.getId(), date));
     }
 
     private String currentUserEmail() {

@@ -88,6 +88,8 @@ public class DoctorService {
         doctor.setDepartment(request.getDepartment());
         doctor.setDegree(request.getDegree());
         doctor.setYearsOfExperience(request.getYearsOfExperience());
+        doctor.setWorkingDays("MON,TUE,WED,THU,FRI,SAT");
+        doctor.setShiftBlock("MORNING");
 
         if (request.getHospitalId() != null) {
             hospitalRepository.findById(request.getHospitalId()).ifPresent(doctor::setHospital);
@@ -170,7 +172,7 @@ public class DoctorService {
 
     private DoctorResponse toResponse(Doctor doctor) {
         Hospital h = doctor.getHospital();
-        return new DoctorResponse(
+        DoctorResponse resp = new DoctorResponse(
                 doctor.getId(),
                 doctor.getUser().getName(),
                 doctor.getUser().getEmail(),
@@ -184,11 +186,14 @@ public class DoctorService {
                 h != null ? h.getCity() : null,
                 h != null ? h.getAddress() : null
         );
+        resp.setWorkingDays(doctor.getWorkingDays() != null ? doctor.getWorkingDays() : "MON,TUE,WED,THU,FRI,SAT");
+        resp.setShiftBlock(doctor.getShiftBlock() != null ? doctor.getShiftBlock() : "MORNING");
+        return resp;
     }
 
     private DoctorSearchResponse toSearchResponse(Doctor doctor) {
         Hospital h = doctor.getHospital();
-        return new DoctorSearchResponse(
+        DoctorSearchResponse resp = new DoctorSearchResponse(
                 doctor.getId(),
                 doctor.getUser().getName(),
                 doctor.getDepartment(),
@@ -199,5 +204,8 @@ public class DoctorService {
                 h != null ? h.getCity() : null,
                 doctor.getUser().getProfilePicUrl()
         );
+        resp.setWorkingDays(doctor.getWorkingDays() != null ? doctor.getWorkingDays() : "MON,TUE,WED,THU,FRI,SAT");
+        resp.setShiftBlock(doctor.getShiftBlock() != null ? doctor.getShiftBlock() : "MORNING");
+        return resp;
     }
 }

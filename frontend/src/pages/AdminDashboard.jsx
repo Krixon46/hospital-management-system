@@ -16,8 +16,10 @@ export default function AdminDashboard({ user, onLogout }) {
     const [stats, setStats] = useState({ doctors: null, receptionists: null, inventoryManagers: null, hospitals: null, appointments: null });
     const [hospitals, setHospitals] = useState([]);
     const [editingHospital, setEditingHospital] = useState(null);
+    const [scheduleRequests, setScheduleRequests] = useState([]);
     const [loading, setLoading] = useState(true);
     const [error, setError] = useState("");
+    const [actionMsg, setActionMsg] = useState("");
 
     async function refreshStats() {
         try {
@@ -37,14 +39,50 @@ export default function AdminDashboard({ user, onLogout }) {
         }
     }
 
+    async function loadScheduleRequests() {
+        try {
+            const data = await api.getAdminScheduleRequests();
+            setScheduleRequests(Array.isArray(data) ? data : []);
+        } catch {
+            setScheduleRequests([]);
+        }
+    }
+
     useEffect(() => {
-        Promise.all([refreshStats(), loadHospitals()]).finally(() => setLoading(false));
+        Promise.all([refreshStats(), loadHospitals(), loadScheduleRequests()]).finally(() => setLoading(false));
     }, []);
 
     function goTo(v) {
         setView(v);
-        if (v === "overview") { refreshStats(); loadHospitals(); }
+        if (v === "overview") { refreshStats(); loadHospitals(); loadScheduleRequests(); }
         if (v === "hospitals") { loadHospitals(); }
+        if (v === "schedule-requests") { loadScheduleRequests(); }
+    }
+
+    async function handleApproveRequest(id) {
+        setError("");
+        setActionMsg("");
+        try {
+            await api.approveAdminScheduleRequest(id, { adminNotes: "Approved by Admin" });
+            setActionMsg("Doctor schedule change request approved successfully.");
+            setTimeout(() => setActionMsg(""), 3000);
+            loadScheduleRequests();
+        } catch (err) {
+            setError(err.message || "Failed to approve schedule request.");
+        }
+    }
+
+    async function handleRejectRequest(id) {
+        setError("");
+        setActionMsg("");
+        try {
+            await api.rejectAdminScheduleRequest(id, { adminNotes: "Rejected by Admin" });
+            setActionMsg("Doctor schedule change request rejected.");
+            setTimeout(() => setActionMsg(""), 3000);
+            loadScheduleRequests();
+        } catch (err) {
+            setError(err.message || "Failed to reject schedule request.");
+        }
     }
 
     const displayName = user.user?.name || "Admin";
@@ -53,6 +91,7 @@ export default function AdminDashboard({ user, onLogout }) {
     const navItems = [
         { key: "overview", label: "Overview", icon: "📊" },
         { key: "doctors", label: "Doctors", icon: "🩺" },
+        { key: "schedule-requests", label: "Doctor Schedule Requests", icon: "🗓️" },
         { key: "receptionists", label: "Receptionists", icon: "📋" },
         { key: "inventory-managers", label: "Inventory Managers", icon: "📦" },
         { key: "hospitals", label: "Hospitals", icon: "🏥" },
@@ -117,6 +156,7 @@ export default function AdminDashboard({ user, onLogout }) {
                         <h1 className="db-topbar__title">
                             {view === "overview" && "Dashboard Overview"}
                             {view === "doctors" && "Manage Doctors"}
+                            {view === "schedule-requests" && "Doctor Working Days & Shift Requests"}
                             {view === "receptionists" && "Manage Receptionists"}
                             {view === "inventory-managers" && "Manage Inventory Managers"}
                             {view === "hospitals" && "Manage Hospitals"}
@@ -131,6 +171,11 @@ export default function AdminDashboard({ user, onLogout }) {
 
                 <div className="db-content">
                     {error && <div className="db-error">{error}</div>}
+                    {actionMsg && (
+                        <div style={{ background: "#ecfdf5", border: "1px solid #6ee7b7", color: "#065f46", padding: "0.75rem 1rem", borderRadius: "8px", marginBottom: "1rem" }}>
+                            {actionMsg}
+                        </div>
+                    )}
 
                     {/* Overview */}
                     {view === "overview" && (
@@ -140,7 +185,7 @@ export default function AdminDashboard({ user, onLogout }) {
                                     <div key={s.label} className={`db-stat ${s.color}`}>
                                         <div className="db-stat__label">{s.label}</div>
                                         <div className="db-stat__value">
-                                            {loading || s.value === null ? "\u2014" : s.value}
+                                            {loading || s.value === null ? "—" : s.value}
                                         </div>
                                     </div>
                                 ))}
@@ -153,6 +198,9 @@ export default function AdminDashboard({ user, onLogout }) {
                                 <div className="db-quick-actions">
                                     <button className="db-quick-action" onClick={() => setView("add-doctor")}>
                                         🩺 Add Doctor
+                                    </button>
+                                    <button className="db-quick-action" onClick={() => setView("schedule-requests")}>
+                                        🗓️ Schedule Requests ({scheduleRequests.filter(r => r.status === "PENDING").length})
                                     </button>
                                     <button className="db-quick-action" onClick={() => setView("add-receptionist")}>
                                         📋 Add Receptionist
@@ -182,6 +230,105 @@ export default function AdminDashboard({ user, onLogout }) {
 
                     {/* Doctors List */}
                     {view === "doctors" && <DoctorList onAdd={() => setView("add-doctor")} />}
+
+                    {/* Doctor Schedule Requests */}
+                    {view === "schedule-requests" && (
+                        <div className="db-card">
+                            <div className="db-card__header">
+                                <div>
+                                    <h2 className="db-card__title">Doctor Schedule &amp; Shift Change Requests</h2>
+                                    <p style={{ margin: "0.25rem 0 0", color: "#64748b", fontSize: "0.82rem" }}>
+                                        Doctors cannot alter working days or shift blocks directly. Review and grant requests below.
+                                    </p>
+                                </div>
+                                <span className="db-badge primary">
+                                    {scheduleRequests.filter(r => r.status === "PENDING").length} Pending
+                                </span>
+                            </div>
+
+                            {scheduleRequests.length === 0 ? (
+                                <div className="db-empty">No schedule change requests submitted yet.</div>
+                            ) : (
+                                <div className="db-table-wrap">
+                                    <table className="db-table">
+                                        <thead>
+                                            <tr>
+                                                <th>Doctor Name</th>
+                                                <th>Current Schedule</th>
+                                                <th>Requested Working Days</th>
+                                                <th>Requested Shift Block</th>
+                                                <th>Reason</th>
+                                                <th>Status</th>
+                                                <th>Actions</th>
+                                            </tr>
+                                        </thead>
+                                        <tbody>
+                                            {scheduleRequests.map(r => (
+                                                <tr key={r.id}>
+                                                    <td style={{ fontWeight: 600 }}>{r.doctorName}</td>
+                                                    <td>
+                                                        <div style={{ fontSize: "0.78rem" }}>
+                                                            <strong>Days:</strong> {r.currentWorkingDays || "MON-SAT"}
+                                                        </div>
+                                                        <div style={{ fontSize: "0.78rem", color: "#0284c7" }}>
+                                                            <strong>Shift:</strong> {r.currentShiftBlock === "EVENING" ? "Evening (5PM - 8PM)" : "Morning (10AM - 2PM)"}
+                                                        </div>
+                                                    </td>
+                                                    <td style={{ fontWeight: 600, color: "#1e293b" }}>
+                                                        {r.requestedWorkingDays || "—"}
+                                                    </td>
+                                                    <td>
+                                                        <span style={{
+                                                            display: "inline-block",
+                                                            padding: "3px 8px",
+                                                            borderRadius: "4px",
+                                                            fontSize: "0.75rem",
+                                                            fontWeight: 700,
+                                                            background: r.requestedShiftBlock === "EVENING" ? "#fdf4ff" : "#f0fdf4",
+                                                            color: r.requestedShiftBlock === "EVENING" ? "#a21caf" : "#15803d",
+                                                            border: `1px solid ${r.requestedShiftBlock === "EVENING" ? "#f0abfc" : "#86efac"}`
+                                                        }}>
+                                                            {r.requestedShiftBlock === "EVENING" ? "Evening (5:00 PM - 8:00 PM)" : "Morning (10:00 AM - 2:00 PM)"}
+                                                        </span>
+                                                    </td>
+                                                    <td style={{ maxWidth: "200px", fontSize: "0.82rem", color: "#475569" }}>
+                                                        {r.reason || "—"}
+                                                    </td>
+                                                    <td>
+                                                        <span className={`db-badge ${r.status === "APPROVED" ? "completed" : r.status === "REJECTED" ? "cancelled" : "pending"}`}>
+                                                            {r.status}
+                                                        </span>
+                                                    </td>
+                                                    <td>
+                                                        {r.status === "PENDING" ? (
+                                                            <div style={{ display: "flex", gap: "0.4rem" }}>
+                                                                <button
+                                                                    className="db-btn sm primary"
+                                                                    style={{ background: "#16a34a", borderColor: "#15803d", color: "#fff" }}
+                                                                    onClick={() => handleApproveRequest(r.id)}
+                                                                >
+                                                                    Approve
+                                                                </button>
+                                                                <button
+                                                                    className="db-btn sm secondary"
+                                                                    style={{ color: "#dc2626", borderColor: "#fca5a5" }}
+                                                                    onClick={() => handleRejectRequest(r.id)}
+                                                                >
+                                                                    Reject
+                                                                </button>
+                                                            </div>
+                                                        ) : (
+                                                            <span style={{ fontSize: "0.78rem", color: "#94a3b8" }}>Resolved</span>
+                                                        )}
+                                                    </td>
+                                                </tr>
+                                            ))}
+                                        </tbody>
+                                    </table>
+                                </div>
+                            )}
+                        </div>
+                    )}
 
                     {/* Receptionists List */}
                     {view === "receptionists" && <ReceptionistList onAdd={() => setView("add-receptionist")} />}

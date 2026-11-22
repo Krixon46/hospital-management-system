@@ -404,7 +404,7 @@ public class AppointmentService {
             );
         }).toList();
 
-        return new PatientTimelineResponse(
+        PatientTimelineResponse timelineResponse = new PatientTimelineResponse(
                 patient.getId(),
                 user.getName(),
                 user.getEmail(),
@@ -413,10 +413,57 @@ public class AppointmentService {
                 patient.getTreatmentStartDate(),
                 entries
         );
+        timelineResponse.setPatientSerialId(patient.getPatientSerialId());
+        return timelineResponse;
     }
 
     public long countAppointments() {
         return appointmentRepository.count();
+    }
+
+    @Transactional
+    public AppointmentResponse checkInAppointment(Long appointmentId, String patientEmail) {
+        Appointment appointment = appointmentRepository.findById(appointmentId)
+                .orElseThrow(() -> new NotFoundException("Appointment not found"));
+
+        // Verify the appointment belongs to this patient
+        if (!appointment.getPatient().getEmail().equalsIgnoreCase(patientEmail)) {
+            throw new BadRequestException("This appointment does not belong to you.");
+        }
+
+        if (Boolean.TRUE.equals(appointment.getCheckedIn())) {
+            return toResponse(appointment); // Already checked in
+        }
+
+        // Assign next queue position
+        Integer maxPos = appointmentRepository.findMaxQueuePositionByDoctorAndDate(
+                appointment.getDoctor().getId(), appointment.getAppointmentDate());
+        appointment.setQueuePosition((maxPos != null ? maxPos : 0) + 1);
+        appointment.setCheckedIn(true);
+        appointment.setCheckInTime(java.time.LocalDateTime.now());
+        appointment = appointmentRepository.save(appointment);
+        return toResponse(appointment);
+    }
+
+    @Transactional
+    public AppointmentResponse moveToEndOfQueue(Long appointmentId) {
+        Appointment appointment = appointmentRepository.findById(appointmentId)
+                .orElseThrow(() -> new NotFoundException("Appointment not found"));
+
+        if (!Boolean.TRUE.equals(appointment.getCheckedIn())) {
+            throw new BadRequestException("Patient has not checked in yet.");
+        }
+
+        Integer maxPos = appointmentRepository.findMaxQueuePositionByDoctorAndDate(
+                appointment.getDoctor().getId(), appointment.getAppointmentDate());
+        appointment.setQueuePosition((maxPos != null ? maxPos : 0) + 1);
+        appointment = appointmentRepository.save(appointment);
+        return toResponse(appointment);
+    }
+
+    public List<AppointmentResponse> getCheckedInQueue(Long doctorId, java.time.LocalDate date) {
+        return appointmentRepository.findCheckedInQueueByDoctorAndDate(doctorId, date)
+                .stream().map(this::toResponse).toList();
     }
 
     private AppointmentResponse toResponse(Appointment appointment) {
@@ -437,8 +484,14 @@ public class AppointmentService {
                 appointment.getNotes()
         );
         patientRepository.findByUser_Id(appointment.getPatient().getId())
-                .ifPresent(p -> resp.setPatientId(p.getId()));
+                .ifPresent(p -> {
+                    resp.setPatientId(p.getId());
+                    resp.setPatientSerialId(p.getPatientSerialId());
+                });
         resp.setAmbulanceNumber(appointment.getAmbulanceNumber());
+        resp.setQueuePosition(appointment.getQueuePosition());
+        resp.setCheckedIn(appointment.getCheckedIn());
+        resp.setCheckInTime(appointment.getCheckInTime());
         return resp;
     }
 }
